@@ -583,7 +583,7 @@ int libvslvm_physical_volume_get_identifier(
      libcerror_error_t **error )
 {
 	libvslvm_internal_physical_volume_t *internal_physical_volume = NULL;
-	static char *function                                         = "libvslvm_physical_volume_set_identifier";
+	static char *function                                         = "libvslvm_physical_volume_get_identifier";
 
 	if( physical_volume == NULL )
 	{
@@ -766,7 +766,7 @@ int libvslvm_physical_volume_get_device_path(
      libcerror_error_t **error )
 {
 	libvslvm_internal_physical_volume_t *internal_physical_volume = NULL;
-	static char *function                                         = "libvslvm_physical_volume_set_device_path";
+	static char *function                                         = "libvslvm_physical_volume_get_device_path";
 
 	if( physical_volume == NULL )
 	{
@@ -1861,11 +1861,11 @@ int libvslvm_physical_volume_read_element_data(
 	while( label_offset < 2048 )
 	{
 		result = libvslvm_physical_volume_read_label_file_io_pool(
-			  physical_volume,
-			  file_io_pool,
-			  file_io_pool_entry,
-			  physical_volume_offset + label_offset,
-			  error );
+		          physical_volume,
+		          file_io_pool,
+		          file_io_pool_entry,
+		          physical_volume_offset + label_offset,
+		          error );
 
 		if( result == -1 )
 		{

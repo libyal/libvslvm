@@ -95,7 +95,7 @@ int libvslvm_handle_signal_abort(
 LIBVSLVM_EXTERN \
 int libvslvm_handle_open(
      libvslvm_handle_t *handle,
-     char const *filename,
+     const char *filename,
      int access_flags,
      libcerror_error_t **error );
 
@@ -104,7 +104,7 @@ int libvslvm_handle_open(
 LIBVSLVM_EXTERN \
 int libvslvm_handle_open_wide(
      libvslvm_handle_t *handle,
-     wchar_t const *filename,
+     const wchar_t *filename,
      int access_flags,
      libcerror_error_t **error );
 

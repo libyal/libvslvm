@@ -21,6 +21,7 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -34,6 +35,7 @@
 #include "vslvm_test_unused.h"
 
 #include "../libvslvm/libvslvm_segment.h"
+#include "../libvslvm/libvslvm_stripe.h"
 
 #if defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT )
 
@@ -643,6 +645,673 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libvslvm_internal_segment_set_name function
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_segment_set_name(
+     void )
+{
+	libcerror_error_t *error    = NULL;
+	libvslvm_segment_t *segment = NULL;
+	int result                  = 0;
+
+	/* Initialize test
+	 */
+	result = libvslvm_segment_initialize(
+	          &segment,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "segment",
+	 segment );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases before setting
+	 */
+	result = libvslvm_internal_segment_set_name(
+	          NULL,
+	          "segment1",
+	          9,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_internal_segment_set_name(
+	          (libvslvm_internal_segment_t *) segment,
+	          NULL,
+	          9,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_internal_segment_set_name(
+	          (libvslvm_internal_segment_t *) segment,
+	          "segment1",
+	          0,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_internal_segment_set_name(
+	          (libvslvm_internal_segment_t *) segment,
+	          "segment1",
+	          (size_t) MEMORY_MAXIMUM_ALLOCATION_SIZE + 1,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_VSLVM_TEST_MEMORY )
+
+	/* Test libvslvm_internal_segment_set_name with malloc failing
+	 */
+	vslvm_test_malloc_attempts_before_fail = 0;
+
+	result = libvslvm_internal_segment_set_name(
+	          (libvslvm_internal_segment_t *) segment,
+	          "segment1",
+	          9,
+	          &error );
+
+	if( vslvm_test_malloc_attempts_before_fail != -1 )
+	{
+		vslvm_test_malloc_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSLVM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Test libvslvm_internal_segment_set_name with memcpy failing
+	 */
+	vslvm_test_memcpy_attempts_before_fail = 0;
+
+	result = libvslvm_internal_segment_set_name(
+	          (libvslvm_internal_segment_t *) segment,
+	          "segment1",
+	          9,
+	          &error );
+
+	if( vslvm_test_memcpy_attempts_before_fail != -1 )
+	{
+		vslvm_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSLVM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSLVM_TEST_MEMORY ) */
+
+	/* Test regular cases
+	 */
+	result = libvslvm_internal_segment_set_name(
+	          (libvslvm_internal_segment_t *) segment,
+	          "segment1",
+	          9,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test setting when already set
+	 */
+	result = libvslvm_internal_segment_set_name(
+	          (libvslvm_internal_segment_t *) segment,
+	          "segment2",
+	          9,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libvslvm_internal_segment_free(
+	          (libvslvm_internal_segment_t **) &segment,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "segment",
+	 segment );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( segment != NULL )
+	{
+		libvslvm_internal_segment_free(
+		 (libvslvm_internal_segment_t **) &segment,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libvslvm_segment_get_range function
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_segment_get_range(
+     void )
+{
+	libcerror_error_t *error    = NULL;
+	libvslvm_segment_t *segment = NULL;
+	off64_t offset              = 0;
+	size64_t size               = 0;
+	int result                  = 0;
+
+	/* Initialize test
+	 */
+	result = libvslvm_segment_initialize(
+	          &segment,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "segment",
+	 segment );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	( (libvslvm_internal_segment_t *) segment )->offset = 4096;
+	( (libvslvm_internal_segment_t *) segment )->size   = 65536;
+
+	/* Test regular cases
+	 */
+	result = libvslvm_segment_get_range(
+	          segment,
+	          &offset,
+	          &size,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 offset,
+	 (off64_t) 4096 );
+
+	VSLVM_TEST_ASSERT_EQUAL_UINT64(
+	 "size",
+	 size,
+	 (size64_t) 65536 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvslvm_segment_get_range(
+	          NULL,
+	          &offset,
+	          &size,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_segment_get_range(
+	          segment,
+	          NULL,
+	          &size,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_segment_get_range(
+	          segment,
+	          &offset,
+	          NULL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libvslvm_internal_segment_free(
+	          (libvslvm_internal_segment_t **) &segment,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "segment",
+	 segment );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( segment != NULL )
+	{
+		libvslvm_internal_segment_free(
+		 (libvslvm_internal_segment_t **) &segment,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libvslvm_segment_get_stripe and libvslvm_segment_append_stripe functions
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_segment_get_and_append_stripe(
+     void )
+{
+	libcerror_error_t *error      = NULL;
+	libvslvm_segment_t *segment   = NULL;
+	libvslvm_stripe_t *get_stripe = NULL;
+	libvslvm_stripe_t *stripe     = NULL;
+	int number_of_stripes         = 0;
+	int result                    = 0;
+
+	/* Initialize test
+	 */
+	result = libvslvm_segment_initialize(
+	          &segment,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "segment",
+	 segment );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvslvm_stripe_initialize(
+	          &stripe,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "stripe",
+	 stripe );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test append error cases
+	 */
+	result = libvslvm_segment_append_stripe(
+	          NULL,
+	          stripe,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_segment_append_stripe(
+	          segment,
+	          NULL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test regular append and get cases
+	 */
+	result = libvslvm_segment_append_stripe(
+	          segment,
+	          stripe,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	stripe = NULL;
+
+	result = libvslvm_segment_get_number_of_stripes(
+	          segment,
+	          &number_of_stripes,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "number_of_stripes",
+	 number_of_stripes,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvslvm_segment_get_stripe(
+	          segment,
+	          0,
+	          &get_stripe,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "get_stripe",
+	 get_stripe );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvslvm_stripe_free(
+	          &get_stripe,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "get_stripe",
+	 get_stripe );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test get error cases
+	 */
+	result = libvslvm_segment_get_stripe(
+	          NULL,
+	          0,
+	          &get_stripe,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_segment_get_stripe(
+	          segment,
+	          0,
+	          NULL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	get_stripe = (libvslvm_stripe_t *) 0x12345678UL;
+
+	result = libvslvm_segment_get_stripe(
+	          segment,
+	          0,
+	          &get_stripe,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	get_stripe = NULL;
+
+	result = libvslvm_segment_get_stripe(
+	          segment,
+	          -1,
+	          &get_stripe,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libvslvm_internal_segment_free(
+	          (libvslvm_internal_segment_t **) &segment,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "segment",
+	 segment );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( stripe != NULL )
+	{
+		libvslvm_internal_stripe_free(
+		 (libvslvm_internal_stripe_t **) &stripe,
+		 NULL );
+	}
+	if( segment != NULL )
+	{
+		libvslvm_internal_segment_free(
+		 (libvslvm_internal_segment_t **) &segment,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT ) */
 
 /* The main program
@@ -674,9 +1343,13 @@ int main(
 
 #if defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT )
 
-	/* TODO: add tests for libvslvm_segment_set_name */
+	VSLVM_TEST_RUN(
+	 "libvslvm_internal_segment_set_name",
+	 vslvm_test_segment_set_name );
 
-	/* TODO: add tests for libvslvm_segment_get_range */
+	VSLVM_TEST_RUN(
+	 "libvslvm_segment_get_range",
+	 vslvm_test_segment_get_range );
 
 	VSLVM_TEST_RUN(
 	 "libvslvm_segment_get_offset",
@@ -690,9 +1363,9 @@ int main(
 	 "libvslvm_segment_get_number_of_stripes",
 	 vslvm_test_segment_get_number_of_stripes );
 
-	/* TODO: add tests for libvslvm_segment_get_stripe */
-
-	/* TODO: add tests for libvslvm_segment_append_stripe */
+	VSLVM_TEST_RUN(
+	 "libvslvm_segment_get_and_append_stripe",
+	 vslvm_test_segment_get_and_append_stripe );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT ) */
 

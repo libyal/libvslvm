@@ -77,7 +77,7 @@ int libvslvm_error_sprint(
  */
 int libvslvm_error_backtrace_fprint(
      libvslvm_error_t *error,
-      FILE *stream )
+     FILE *stream )
 {
 	int print_count = 0;
 

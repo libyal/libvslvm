@@ -21,6 +21,7 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <narrow_string.h>
 #include <system_string.h>
 #include <types.h>
@@ -38,6 +39,10 @@
 #include "vslvm_test_macros.h"
 #include "vslvm_test_memory.h"
 #include "vslvm_test_unused.h"
+
+#if defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT )
+#include "../libvslvm/libvslvm_support.h"
+#endif
 
 #if !defined( LIBVSLVM_HAVE_BFIO )
 
@@ -692,6 +697,360 @@ on_error:
 	return( 0 );
 }
 
+#if defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT )
+
+/* Tests the libvslvm_get_access_flags_read function
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_get_access_flags_read(
+     void )
+{
+	int access_flags = 0;
+
+	access_flags = libvslvm_get_access_flags_read();
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "access_flags",
+	 access_flags,
+	 LIBVSLVM_ACCESS_FLAG_READ );
+
+	return( 1 );
+
+on_error:
+	return( 0 );
+}
+
+#endif /* defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT ) */
+
+/* Tests the libvslvm_get_access_flags_read_write function
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_get_access_flags_read_write(
+     void )
+{
+	int access_flags = 0;
+
+	access_flags = libvslvm_get_access_flags_read_write();
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "access_flags",
+	 access_flags,
+	 ( LIBVSLVM_ACCESS_FLAG_READ | LIBVSLVM_ACCESS_FLAG_WRITE ) );
+
+	return( 1 );
+
+on_error:
+	return( 0 );
+}
+
+/* Tests the libvslvm_get_access_flags_write function
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_get_access_flags_write(
+     void )
+{
+	int access_flags = 0;
+
+	access_flags = libvslvm_get_access_flags_write();
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "access_flags",
+	 access_flags,
+	 LIBVSLVM_ACCESS_FLAG_WRITE );
+
+	return( 1 );
+
+on_error:
+	return( 0 );
+}
+
+/* Tests libvslvm_check_volume_signature_file_io_handle using an in-memory buffer
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_check_volume_signature_file_io_handle_memory(
+     void )
+{
+	uint8_t test_data[ 1024 ];
+
+	libbfio_handle_t *file_io_handle = NULL;
+	libcerror_error_t *error         = NULL;
+	int result                       = 0;
+
+	if( memory_set(
+	     test_data,
+	     0,
+	     1024 ) == NULL )
+	{
+		goto on_error;
+	}
+	result = libbfio_memory_range_initialize(
+	          &file_io_handle,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_memory_range_set(
+	          file_io_handle,
+	          test_data,
+	          1024,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test non-matching signature (returns 0)
+	 */
+	result = libvslvm_check_volume_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test valid LVM2 PV label signature at offset 512 (returns 1)
+	 */
+	if( memory_copy(
+	     &( test_data[ 512 ] ),
+	     "LABELONE",
+	     8 ) == NULL )
+	{
+		goto on_error;
+	}
+	result = libvslvm_check_volume_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test short buffer read error
+	 */
+	result = libbfio_memory_range_set(
+	          file_io_handle,
+	          test_data,
+	          64,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_check_volume_signature_file_io_handle(
+	          file_io_handle,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests libvslvm_check_volume_signature using a temporary file
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_check_volume_signature_file(
+     void )
+{
+	uint8_t test_data[ 1024 ];
+
+	const char *filename     = "vslvm_test_support.tmp";
+	FILE *stream             = NULL;
+	libcerror_error_t *error = NULL;
+	size_t write_count       = 0;
+	int result               = 0;
+
+	if( memory_set(
+	     test_data,
+	     0,
+	     1024 ) == NULL )
+	{
+		goto on_error;
+	}
+	/* Write non-matching signature file
+	 */
+	stream = file_stream_open(
+	          filename,
+	          FILE_STREAM_BINARY_OPEN_WRITE );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "stream",
+	 stream );
+
+	write_count = file_stream_write(
+	               stream,
+	               test_data,
+	               1024 );
+
+	VSLVM_TEST_ASSERT_EQUAL_SIZE(
+	 "write_count",
+	 write_count,
+	 (size_t) 1024 );
+
+	result = file_stream_close(
+	          stream );
+	stream = NULL;
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = libvslvm_check_volume_signature(
+	          filename,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Write matching LVM2 signature at offset 512
+	 */
+	if( memory_copy(
+	     &( test_data[ 512 ] ),
+	     "LABELONE",
+	     8 ) == NULL )
+	{
+		goto on_error;
+	}
+	stream = file_stream_open(
+	          filename,
+	          FILE_STREAM_BINARY_OPEN_WRITE );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "stream",
+	 stream );
+
+	write_count = file_stream_write(
+	               stream,
+	               test_data,
+	               1024 );
+
+	VSLVM_TEST_ASSERT_EQUAL_SIZE(
+	 "write_count",
+	 write_count,
+	 (size_t) 1024 );
+
+	result = file_stream_close(
+	          stream );
+	stream = NULL;
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = libvslvm_check_volume_signature(
+	          filename,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Clean up temporary file
+	 */
+	remove(
+	 filename );
+
+	/* Test non-existent file error case
+	 */
+	result = libvslvm_check_volume_signature(
+	          filename,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( stream != NULL )
+	{
+		file_stream_close(
+		 stream );
+	}
+	remove(
+	 filename );
+
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -732,7 +1091,21 @@ int main(
 	 "libvslvm_get_version",
 	 vslvm_test_get_version );
 
-	/* TODO add tests for libvslvm_get_access_flags_read */
+#if defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT )
+
+	VSLVM_TEST_RUN(
+	 "libvslvm_get_access_flags_read",
+	 vslvm_test_get_access_flags_read );
+
+#endif /* defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT ) */
+
+	VSLVM_TEST_RUN(
+	 "libvslvm_get_access_flags_read_write",
+	 vslvm_test_get_access_flags_read_write );
+
+	VSLVM_TEST_RUN(
+	 "libvslvm_get_access_flags_write",
+	 vslvm_test_get_access_flags_write );
 
 	VSLVM_TEST_RUN(
 	 "libvslvm_get_codepage",
@@ -741,6 +1114,14 @@ int main(
 	VSLVM_TEST_RUN(
 	 "libvslvm_set_codepage",
 	 vslvm_test_set_codepage );
+
+	VSLVM_TEST_RUN(
+	 "libvslvm_check_volume_signature_file_io_handle_memory",
+	 vslvm_test_check_volume_signature_file_io_handle_memory );
+
+	VSLVM_TEST_RUN(
+	 "libvslvm_check_volume_signature_file",
+	 vslvm_test_check_volume_signature_file );
 
 #if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
 

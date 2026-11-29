@@ -96,7 +96,7 @@ int LLVMFuzzerTestOneInput(
 	     LIBVSLVM_OPEN_READ,
 	     NULL ) != 1 )
 	{
-		goto on_error_libvslvm;
+		goto on_error_libvslvm_handle;
 	}
 	if( libbfio_pool_append_handle(
 	     file_io_pool,
@@ -105,7 +105,7 @@ int LLVMFuzzerTestOneInput(
 	     LIBBFIO_OPEN_READ,
 	     NULL ) != 1 )
 	{
-		goto on_error_libvslvm;
+		goto on_error_libvslvm_handle;
 	}
 	/* The file IO pool takes over management of the file IO handle
 	 */
@@ -116,13 +116,13 @@ int LLVMFuzzerTestOneInput(
 	     file_io_pool,
 	     NULL ) != 1 )
 	{
-		goto on_error_libvslvm;
+		goto on_error_libvslvm_handle;
 	}
 	libvslvm_handle_close(
 	 handle,
 	 NULL );
 
-on_error_libvslvm:
+on_error_libvslvm_handle:
 	libvslvm_handle_free(
 	 &handle,
 	 NULL );

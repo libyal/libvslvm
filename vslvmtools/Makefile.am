@@ -29,8 +29,8 @@ vslvminfo_SOURCES = \
 	vslvmtools_libcerror.h \
 	vslvmtools_libclocale.h \
 	vslvmtools_libcnotify.h \
-	vslvmtools_libvslvm.h \
 	vslvmtools_libuna.h \
+	vslvmtools_libvslvm.h \
 	vslvmtools_output.c vslvmtools_output.h \
 	vslvmtools_signal.c vslvmtools_signal.h \
 	vslvmtools_unused.h
@@ -63,8 +63,8 @@ vslvmmount_SOURCES = \
 	vslvmtools_libclocale.h \
 	vslvmtools_libcnotify.h \
 	vslvmtools_libcpath.h \
-	vslvmtools_libvslvm.h \
 	vslvmtools_libuna.h \
+	vslvmtools_libvslvm.h \
 	vslvmtools_output.c vslvmtools_output.h \
 	vslvmtools_signal.c vslvmtools_signal.h \
 	vslvmtools_unused.h

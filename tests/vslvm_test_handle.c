@@ -20,7 +20,9 @@
  */
 
 #include <common.h>
+#include <byte_stream.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <narrow_string.h>
 #include <system_string.h>
 #include <types.h>
@@ -30,14 +32,20 @@
 #include <stdlib.h>
 #endif
 
-#include "vslvm_test_getopt.h"
 #include "vslvm_test_functions.h"
+#include "vslvm_test_getopt.h"
+#include "vslvm_test_libbfio.h"
 #include "vslvm_test_libcerror.h"
 #include "vslvm_test_libclocale.h"
 #include "vslvm_test_libuna.h"
 #include "vslvm_test_libvslvm.h"
 #include "vslvm_test_macros.h"
 #include "vslvm_test_memory.h"
+
+#if defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT )
+#include "../libvslvm/libvslvm_checksum.h"
+#include "../libvslvm/libvslvm_handle.h"
+#endif
 
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER ) && SIZEOF_WCHAR_T != 2 && SIZEOF_WCHAR_T != 4
 #error Unsupported size of wchar_t
@@ -1397,6 +1405,1311 @@ on_error:
 	return( 0 );
 }
 
+#if defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT )
+
+/* Tests handle open/read/pool/close/get_volume_group using an in-memory LVM2 image
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_handle_open_file_io_handle_memory(
+     void )
+{
+	uint8_t image_data[ 16384 ];
+
+	const char *metadata_text =
+		"test_vg {\n"
+		"id = \"123456-7890-1234-5678-9012-3456-789012\"\n"
+		"seqno = 1\n"
+		"format = \"lvm2\"\n"
+		"status = [\"RESIZEABLE\", \"READ\", \"WRITE\"]\n"
+		"flags = []\n"
+		"extent_size = 16\n"
+		"max_lv = 0\n"
+		"max_pv = 0\n"
+		"metadata_copies = 0\n"
+		"physical_volumes {\n"
+		"pv0 {\n"
+		"id = \"abcdef-1234-5678-9012-3456-7890-123456\"\n"
+		"device = \"/dev/sda1\"\n"
+		"status = [\"ALLOCATABLE\"]\n"
+		"flags = []\n"
+		"dev_size = 32\n"
+		"pe_start = 16\n"
+		"pe_count = 1\n"
+		"}\n"
+		"}\n"
+		"logical_volumes {\n"
+		"lv0 {\n"
+		"id = \"fedcba-4321-8765-2109-6543-0987-654321\"\n"
+		"status = [\"READ\", \"WRITE\", \"VISIBLE\"]\n"
+		"flags = []\n"
+		"segment_count = 1\n"
+		"segment1 {\n"
+		"start_extent = 0\n"
+		"extent_count = 1\n"
+		"type = \"striped\"\n"
+		"stripe_count = 1\n"
+		"stripes = [\n"
+		"\"pv0\", 0\n"
+		"]\n"
+		"}\n"
+		"}\n"
+		"}\n"
+		"}\n";
+
+	char * const test_filenames[ 1 ]        = { "nonexistent_pv_file.raw" };
+	libbfio_handle_t *file_io_handle        = NULL;
+	libbfio_pool_t *file_io_pool            = NULL;
+	libcerror_error_t *error                = NULL;
+	libvslvm_handle_t *handle               = NULL;
+	libvslvm_logical_volume_t *logical_vol  = NULL;
+	libvslvm_volume_group_t *volume_group   = NULL;
+	size_t metadata_size                    = 0;
+	uint32_t mda_checksum                   = 0;
+	uint32_t metadata_checksum              = 0;
+	uint32_t pv_checksum                    = 0;
+	int entry_index                         = 0;
+	int result                              = 0;
+
+	if( memory_set(
+	     image_data,
+	     0,
+	     16384 ) == NULL )
+	{
+		goto on_error;
+	}
+	/* Construct PV label at offset 512
+	 */
+	if( memory_copy(
+	     &( image_data[ 512 ] ),
+	     "LABELONE",
+	     8 ) == NULL )
+	{
+		goto on_error;
+	}
+	byte_stream_copy_from_uint64_little_endian(
+	 &( image_data[ 520 ] ),
+	 (uint64_t) 1 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( image_data[ 532 ] ),
+	 (uint32_t) 32 );
+
+	if( memory_copy(
+	     &( image_data[ 536 ] ),
+	     "LVM2 001",
+	     8 ) == NULL )
+	{
+		goto on_error;
+	}
+	if( memory_copy(
+	     &( image_data[ 544 ] ),
+	     "abcdef12345678901234567890123456",
+	     32 ) == NULL )
+	{
+		goto on_error;
+	}
+	byte_stream_copy_from_uint64_little_endian(
+	 &( image_data[ 576 ] ),
+	 (uint64_t) 16384 );
+
+	/* Data area descriptor: offset 8192, size 0 (rest of volume)
+	 */
+	byte_stream_copy_from_uint64_little_endian(
+	 &( image_data[ 584 ] ),
+	 (uint64_t) 8192 );
+
+	byte_stream_copy_from_uint64_little_endian(
+	 &( image_data[ 592 ] ),
+	 (uint64_t) 0 );
+
+	/* Empty data area terminator at 600..615; metadata area descriptor at 616..631
+	 */
+	byte_stream_copy_from_uint64_little_endian(
+	 &( image_data[ 616 ] ),
+	 (uint64_t) 4096 );
+
+	byte_stream_copy_from_uint64_little_endian(
+	 &( image_data[ 624 ] ),
+	 (uint64_t) 4096 );
+
+	result = libvslvm_checksum_calculate_weak_crc32(
+	          &pv_checksum,
+	          &( image_data[ 532 ] ),
+	          512 - 20,
+	          0xf597a6cfUL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( image_data[ 528 ] ),
+	 pv_checksum );
+
+	/* Copy ASCII metadata at offset 4608 (4096 + 512)
+	 */
+	metadata_size = narrow_string_length(
+	                 metadata_text );
+
+	if( memory_copy(
+	     &( image_data[ 4608 ] ),
+	     metadata_text,
+	     metadata_size ) == NULL )
+	{
+		goto on_error;
+	}
+	result = libvslvm_checksum_calculate_weak_crc32(
+	          &metadata_checksum,
+	          &( image_data[ 4608 ] ),
+	          metadata_size,
+	          0xf597a6cfUL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Construct metadata area header at offset 4096
+	 */
+	if( memory_copy(
+	     &( image_data[ 4100 ] ),
+	     "\x20LVM2\x20x[5A%r0N*>",
+	     16 ) == NULL )
+	{
+		goto on_error;
+	}
+	byte_stream_copy_from_uint32_little_endian(
+	 &( image_data[ 4116 ] ),
+	 (uint32_t) 1 );
+
+	byte_stream_copy_from_uint64_little_endian(
+	 &( image_data[ 4120 ] ),
+	 (uint64_t) 4096 );
+
+	byte_stream_copy_from_uint64_little_endian(
+	 &( image_data[ 4128 ] ),
+	 (uint64_t) 4096 );
+
+	/* Raw location descriptor 0: offset 512, size metadata_size, checksum metadata_checksum, flags 0
+	 */
+	byte_stream_copy_from_uint64_little_endian(
+	 &( image_data[ 4136 ] ),
+	 (uint64_t) 512 );
+
+	byte_stream_copy_from_uint64_little_endian(
+	 &( image_data[ 4144 ] ),
+	 (uint64_t) metadata_size );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( image_data[ 4152 ] ),
+	 metadata_checksum );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( image_data[ 4156 ] ),
+	 (uint32_t) 0 );
+
+	result = libvslvm_checksum_calculate_weak_crc32(
+	          &mda_checksum,
+	          &( image_data[ 4100 ] ),
+	          508,
+	          0xf597a6cfUL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( image_data[ 4096 ] ),
+	 mda_checksum );
+
+	/* Initialize BFIO memory range and pool
+	 */
+	result = libbfio_memory_range_initialize(
+	          &file_io_handle,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_memory_range_set(
+	          file_io_handle,
+	          image_data,
+	          16384,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_pool_initialize(
+	          &file_io_pool,
+	          0,
+	          0,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_handle_initialize(
+	          &handle,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test open_file_io_handle error cases
+	 */
+	result = libvslvm_handle_open_file_io_handle(
+	          NULL,
+	          file_io_handle,
+	          LIBVSLVM_OPEN_READ,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_handle_open_file_io_handle(
+	          handle,
+	          NULL,
+	          LIBVSLVM_OPEN_READ,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_handle_open_file_io_handle(
+	          handle,
+	          file_io_handle,
+	          0,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_handle_open_file_io_handle(
+	          handle,
+	          file_io_handle,
+	          LIBVSLVM_OPEN_WRITE,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test regular open_file_io_handle
+	 */
+	result = libvslvm_handle_open_file_io_handle(
+	          handle,
+	          file_io_handle,
+	          LIBVSLVM_OPEN_READ,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test opening again while already open
+	 */
+	result = libvslvm_handle_open_file_io_handle(
+	          handle,
+	          file_io_handle,
+	          LIBVSLVM_OPEN_READ,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Attach file_io_handle to pool and open PV files via pool
+	 */
+	result = libbfio_pool_append_handle(
+	          file_io_pool,
+	          &entry_index,
+	          file_io_handle,
+	          LIBBFIO_OPEN_READ,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	file_io_handle = NULL;
+
+	/* Test open_physical_volume_files_file_io_pool error cases
+	 */
+	result = libvslvm_handle_open_physical_volume_files_file_io_pool(
+	          NULL,
+	          file_io_pool,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_handle_open_physical_volume_files_file_io_pool(
+	          handle,
+	          NULL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test open_physical_volume_files error cases
+	 */
+	result = libvslvm_handle_open_physical_volume_files(
+	          NULL,
+	          test_filenames,
+	          1,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_handle_open_physical_volume_files(
+	          handle,
+	          NULL,
+	          1,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_handle_open_physical_volume_files(
+	          handle,
+	          test_filenames,
+	          0,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test regular open_physical_volume_files_file_io_pool
+	 */
+	result = libvslvm_handle_open_physical_volume_files_file_io_pool(
+	          handle,
+	          file_io_pool,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test get_volume_group and logical volume retrieval
+	 */
+	result = libvslvm_handle_get_volume_group(
+	          handle,
+	          &volume_group,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "volume_group",
+	 volume_group );
+
+	result = libvslvm_volume_group_get_logical_volume(
+	          volume_group,
+	          0,
+	          &logical_vol,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "logical_vol",
+	 logical_vol );
+
+	result = libvslvm_logical_volume_free(
+	          &logical_vol,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_volume_group_free(
+	          &volume_group,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test signal_abort and close
+	 */
+	result = libvslvm_handle_signal_abort(
+	          handle,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_handle_close(
+	          handle,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = libvslvm_handle_free(
+	          &handle,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_pool_free(
+	          &file_io_pool,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( logical_vol != NULL )
+	{
+		libvslvm_logical_volume_free(
+		 &logical_vol,
+		 NULL );
+	}
+	if( volume_group != NULL )
+	{
+		libvslvm_volume_group_free(
+		 &volume_group,
+		 NULL );
+	}
+	if( handle != NULL )
+	{
+		libvslvm_handle_free(
+		 &handle,
+		 NULL );
+	}
+	if( file_io_pool != NULL )
+	{
+		libbfio_pool_free(
+		 &file_io_pool,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests libvslvm_handle_open, libvslvm_handle_open_physical_volume_files,
+ * libvslvm_internal_handle_open_physical_volume_file, and
+ * libvslvm_internal_handle_open_physical_volume_file_io_handle using a temporary file
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_handle_open_file_and_physical_volumes(
+     void )
+{
+	uint8_t read_buffer[ 16 ];
+
+	const char *metadata_text =
+	    "vg0 {\n"
+	    "\tid = \"123456-7890-1234-5678-9012-3456-789012\"\n"
+	    "\tseqno = 1\n"
+	    "\tformat = \"lvm2\"\n"
+	    "\tstatus = [\"RESIZEABLE\", \"READ\", \"WRITE\"]\n"
+	    "\textent_size = 128\n"
+	    "\tmax_lv = 0\n"
+	    "\tmax_pv = 0\n"
+	    "\tphysical_volumes {\n"
+	    "\t\tpv0 {\n"
+	    "\t\t\tid = \"abcdef-1234-5678-9012-3456-7890-123456\"\n"
+	    "\t\t\tdevice = \"/dev/sda1\"\n"
+	    "\t\t\tstatus = [\"ALLOCATABLE\"]\n"
+	    "\t\t\tdev_size = 144\n"
+	    "\t\t\tpe_start = 16\n"
+	    "\t\t\tpe_count = 1\n"
+	    "\t\t}\n"
+	    "\t}\n"
+	    "\tlogical_volumes {\n"
+	    "\t\tlv0 {\n"
+	    "\t\t\tid = \"fedcba-4321-8765-2109-6543-0987-654321\"\n"
+	    "\t\t\tstatus = [\"READ\", \"WRITE\", \"VISIBLE\"]\n"
+	    "\t\t\tsegment_count = 1\n"
+	    "\t\t\tsegment1 {\n"
+	    "\t\t\t\tstart_extent = 0\n"
+	    "\t\t\t\textent_count = 1\n"
+	    "\t\t\t\ttype = \"striped\"\n"
+	    "\t\t\t\tstripe_count = 1\n"
+	    "\t\t\t\tstripes = [\n"
+	    "\t\t\t\t\t\"pv0\", 0\n"
+	    "\t\t\t\t]\n"
+	    "\t\t\t}\n"
+	    "\t\t}\n"
+	    "\t}\n"
+	    "}\n";
+
+	char *filenames[ 1 ];
+	char filename_buffer[ 32 ] = "vslvm_test_handle.tmp";
+
+	FILE *stream                           = NULL;
+	libbfio_handle_t *file_io_handle       = NULL;
+	libbfio_pool_t *file_io_pool           = NULL;
+	libcerror_error_t *error               = NULL;
+	libvslvm_handle_t *handle              = NULL;
+	libvslvm_logical_volume_t *logical_vol = NULL;
+	libvslvm_volume_group_t *volume_group  = NULL;
+	uint8_t *image_data                    = NULL;
+	size_t image_data_size                 = 73728;
+	size_t metadata_size                   = 0;
+	size_t write_count                     = 0;
+	ssize_t read_count                     = 0;
+	uint32_t mda_checksum                  = 0;
+	uint32_t metadata_checksum             = 0;
+	uint32_t pv_checksum                   = 0;
+	int result                             = 0;
+
+	filenames[ 0 ] = filename_buffer;
+
+	image_data = (uint8_t *) memory_allocate(
+	                          image_data_size );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "image_data",
+	 image_data );
+
+	if( memory_set(
+	     image_data,
+	     0,
+	     image_data_size ) == NULL )
+	{
+		goto on_error;
+	}
+	/* Construct PV label at offset 512 (sector 1)
+	 */
+	if( memory_copy(
+	     &( image_data[ 512 ] ),
+	     "LABELONE",
+	     8 ) == NULL )
+	{
+		goto on_error;
+	}
+	byte_stream_copy_from_uint64_little_endian(
+	 &( image_data[ 520 ] ),
+	 (uint64_t) 1 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( image_data[ 532 ] ),
+	 (uint32_t) 32 );
+
+	if( memory_copy(
+	     &( image_data[ 536 ] ),
+	     "LVM2 001",
+	     8 ) == NULL )
+	{
+		goto on_error;
+	}
+	if( memory_copy(
+	     &( image_data[ 544 ] ),
+	     "abcdef12345678901234567890123456",
+	     32 ) == NULL )
+	{
+		goto on_error;
+	}
+	byte_stream_copy_from_uint64_little_endian(
+	 &( image_data[ 576 ] ),
+	 (uint64_t) image_data_size );
+
+	byte_stream_copy_from_uint64_little_endian(
+	 &( image_data[ 584 ] ),
+	 (uint64_t) 8192 );
+
+	byte_stream_copy_from_uint64_little_endian(
+	 &( image_data[ 592 ] ),
+	 (uint64_t) 0 );
+
+	byte_stream_copy_from_uint64_little_endian(
+	 &( image_data[ 616 ] ),
+	 (uint64_t) 4096 );
+
+	byte_stream_copy_from_uint64_little_endian(
+	 &( image_data[ 624 ] ),
+	 (uint64_t) 4096 );
+
+	result = libvslvm_checksum_calculate_weak_crc32(
+	          &pv_checksum,
+	          &( image_data[ 532 ] ),
+	          512 - 20,
+	          0xf597a6cfUL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( image_data[ 528 ] ),
+	 pv_checksum );
+
+	/* Copy ASCII metadata at offset 4608 (4096 + 512)
+	 */
+	metadata_size = narrow_string_length(
+	                 metadata_text );
+
+	if( memory_copy(
+	     &( image_data[ 4608 ] ),
+	     metadata_text,
+	     metadata_size ) == NULL )
+	{
+		goto on_error;
+	}
+	result = libvslvm_checksum_calculate_weak_crc32(
+	          &metadata_checksum,
+	          &( image_data[ 4608 ] ),
+	          metadata_size,
+	          0xf597a6cfUL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Construct metadata area header at offset 4096
+	 */
+	if( memory_copy(
+	     &( image_data[ 4100 ] ),
+	     "\x20LVM2\x20x[5A%r0N*>",
+	     16 ) == NULL )
+	{
+		goto on_error;
+	}
+	byte_stream_copy_from_uint32_little_endian(
+	 &( image_data[ 4116 ] ),
+	 (uint32_t) 1 );
+
+	byte_stream_copy_from_uint64_little_endian(
+	 &( image_data[ 4120 ] ),
+	 (uint64_t) 4096 );
+
+	byte_stream_copy_from_uint64_little_endian(
+	 &( image_data[ 4128 ] ),
+	 (uint64_t) 4096 );
+
+	byte_stream_copy_from_uint64_little_endian(
+	 &( image_data[ 4136 ] ),
+	 (uint64_t) 512 );
+
+	byte_stream_copy_from_uint64_little_endian(
+	 &( image_data[ 4144 ] ),
+	 (uint64_t) metadata_size );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( image_data[ 4152 ] ),
+	 metadata_checksum );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( image_data[ 4156 ] ),
+	 (uint32_t) 0 );
+
+	result = libvslvm_checksum_calculate_weak_crc32(
+	          &mda_checksum,
+	          &( image_data[ 4100 ] ),
+	          508,
+	          0xf597a6cfUL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( image_data[ 4096 ] ),
+	 mda_checksum );
+
+	/* Place known payload at LV start (data area offset 8192)
+	 */
+	if( memory_copy(
+	     &( image_data[ 8192 ] ),
+	     "LVM2TESTPAYLOAD!",
+	     16 ) == NULL )
+	{
+		goto on_error;
+	}
+	/* Write temporary LVM2 image file
+	 */
+	stream = file_stream_open(
+	          filename_buffer,
+	          FILE_STREAM_BINARY_OPEN_WRITE );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "stream",
+	 stream );
+
+	write_count = file_stream_write(
+	               stream,
+	               image_data,
+	               image_data_size );
+
+	VSLVM_TEST_ASSERT_EQUAL_SIZE(
+	 "write_count",
+	 write_count,
+	 image_data_size );
+
+	result = file_stream_close(
+	          stream );
+	stream = NULL;
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = libvslvm_handle_initialize(
+	          &handle,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test libvslvm_handle_open error cases
+	 */
+	result = libvslvm_handle_open(
+	          NULL,
+	          filename_buffer,
+	          LIBVSLVM_OPEN_READ,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_handle_open(
+	          handle,
+	          NULL,
+	          LIBVSLVM_OPEN_READ,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_handle_open(
+	          handle,
+	          filename_buffer,
+	          0,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_handle_open(
+	          handle,
+	          filename_buffer,
+	          LIBVSLVM_OPEN_WRITE,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_handle_open(
+	          handle,
+	          "vslvm_test_nonexistent_file.tmp",
+	          LIBVSLVM_OPEN_READ,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test libvslvm_handle_close when not open
+	 */
+	result = libvslvm_handle_close(
+	          NULL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_handle_close(
+	          handle,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test regular libvslvm_handle_open
+	 */
+	result = libvslvm_handle_open(
+	          handle,
+	          filename_buffer,
+	          LIBVSLVM_OPEN_READ,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test opening again while already open
+	 */
+	result = libvslvm_handle_open(
+	          handle,
+	          filename_buffer,
+	          LIBVSLVM_OPEN_READ,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test libvslvm_handle_open_physical_volume_files
+	 */
+	result = libvslvm_handle_open_physical_volume_files(
+	          handle,
+	          filenames,
+	          1,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test opening physical volume files again while already set
+	 */
+	result = libvslvm_handle_open_physical_volume_files(
+	          handle,
+	          filenames,
+	          1,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Read logical volume payload end-to-end through opened handle
+	 */
+	result = libvslvm_handle_get_volume_group(
+	          handle,
+	          &volume_group,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "volume_group",
+	 volume_group );
+
+	result = libvslvm_volume_group_get_logical_volume(
+	          volume_group,
+	          0,
+	          &logical_vol,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "logical_vol",
+	 logical_vol );
+
+	read_count = libvslvm_logical_volume_read_buffer(
+	              logical_vol,
+	              read_buffer,
+	              16,
+	              &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) 16 );
+
+	result = memory_compare(
+	          read_buffer,
+	          "LVM2TESTPAYLOAD!",
+	          16 );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = libvslvm_logical_volume_free(
+	          &logical_vol,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_volume_group_free(
+	          &volume_group,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test libvslvm_internal_handle_open_physical_volume_file error cases
+	 */
+	result = libbfio_pool_initialize(
+	          &file_io_pool,
+	          1,
+	          0,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_internal_handle_open_physical_volume_file(
+	          NULL,
+	          file_io_pool,
+	          0,
+	          filename_buffer,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_internal_handle_open_physical_volume_file(
+	          (libvslvm_internal_handle_t *) handle,
+	          file_io_pool,
+	          0,
+	          NULL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_internal_handle_open_physical_volume_file(
+	          (libvslvm_internal_handle_t *) handle,
+	          file_io_pool,
+	          0,
+	          "vslvm_test_nonexistent_file.tmp",
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test libvslvm_internal_handle_open_physical_volume_file_io_handle error cases
+	 */
+	result = libbfio_memory_range_initialize(
+	          &file_io_handle,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_memory_range_set(
+	          file_io_handle,
+	          image_data,
+	          16384,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_internal_handle_open_physical_volume_file_io_handle(
+	          NULL,
+	          file_io_pool,
+	          0,
+	          file_io_handle,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_internal_handle_open_physical_volume_file_io_handle(
+	          (libvslvm_internal_handle_t *) handle,
+	          file_io_pool,
+	          0,
+	          NULL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_pool_free(
+	          &file_io_pool,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Close and free handle
+	 */
+	result = libvslvm_handle_close(
+	          handle,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvslvm_handle_free(
+	          &handle,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	remove(
+	 filename_buffer );
+
+	memory_free(
+	 image_data );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( logical_vol != NULL )
+	{
+		libvslvm_logical_volume_free(
+		 &logical_vol,
+		 NULL );
+	}
+	if( volume_group != NULL )
+	{
+		libvslvm_volume_group_free(
+		 &volume_group,
+		 NULL );
+	}
+	if( handle != NULL )
+	{
+		libvslvm_handle_free(
+		 &handle,
+		 NULL );
+	}
+	if( file_io_pool != NULL )
+	{
+		libbfio_pool_free(
+		 &file_io_pool,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( stream != NULL )
+	{
+		file_stream_close(
+		 stream );
+	}
+	if( image_data != NULL )
+	{
+		memory_free(
+		 image_data );
+	}
+	remove(
+	 filename_buffer );
+
+	return( 0 );
+}
+
+#endif /* defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -1452,6 +2765,18 @@ int main(
 	 "libvslvm_handle_free",
 	 vslvm_test_handle_free );
 
+#if defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT )
+
+	VSLVM_TEST_RUN(
+	 "libvslvm_handle_open_file_io_handle_memory",
+	 vslvm_test_handle_open_file_io_handle_memory );
+
+	VSLVM_TEST_RUN(
+	 "libvslvm_handle_open_file_and_physical_volumes",
+	 vslvm_test_handle_open_file_and_physical_volumes );
+
+#endif /* defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT ) */
+
 #if !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 )
 	if( source != NULL )
 	{
@@ -1496,13 +2821,13 @@ int main(
 		 result,
 		 1 );
 
-	        VSLVM_TEST_ASSERT_IS_NOT_NULL(
-	         "handle",
-	         handle );
+		VSLVM_TEST_ASSERT_IS_NOT_NULL(
+		 "handle",
+		 handle );
 
-	        VSLVM_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		VSLVM_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 
 		VSLVM_TEST_RUN_WITH_ARGS(
 		 "libvslvm_handle_signal_abort",
@@ -1546,12 +2871,12 @@ int main(
 		 0 );
 
 		VSLVM_TEST_ASSERT_IS_NULL(
-	         "handle",
-	         handle );
+		 "handle",
+		 handle );
 
-	        VSLVM_TEST_ASSERT_IS_NULL(
-	         "error",
-	         error );
+		VSLVM_TEST_ASSERT_IS_NULL(
+		 "error",
+		 error );
 	}
 #endif /* !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 ) */
 

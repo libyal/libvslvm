@@ -270,6 +270,379 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libvslvm_raw_location_descriptor_get function
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_raw_location_descriptor_get(
+     void )
+{
+	libcerror_error_t *error                                    = NULL;
+	libvslvm_raw_location_descriptor_t *raw_location_descriptor = NULL;
+	off64_t offset                                              = 0;
+	size64_t size                                               = 0;
+	uint32_t checksum                                           = 0;
+	uint32_t flags                                              = 0;
+	int result                                                  = 0;
+
+	/* Initialize test
+	 */
+	result = libvslvm_raw_location_descriptor_initialize(
+	          &raw_location_descriptor,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "raw_location_descriptor",
+	 raw_location_descriptor );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvslvm_raw_location_descriptor_set(
+	          raw_location_descriptor,
+	          4096,
+	          512,
+	          0x12345678UL,
+	          0x00000001UL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = libvslvm_raw_location_descriptor_get(
+	          raw_location_descriptor,
+	          &offset,
+	          &size,
+	          &checksum,
+	          &flags,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 offset,
+	 (off64_t) 4096 );
+
+	VSLVM_TEST_ASSERT_EQUAL_UINT64(
+	 "size",
+	 size,
+	 (size64_t) 512 );
+
+	VSLVM_TEST_ASSERT_EQUAL_UINT32(
+	 "checksum",
+	 checksum,
+	 (uint32_t) 0x12345678UL );
+
+	VSLVM_TEST_ASSERT_EQUAL_UINT32(
+	 "flags",
+	 flags,
+	 (uint32_t) 0x00000001UL );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvslvm_raw_location_descriptor_get(
+	          NULL,
+	          &offset,
+	          &size,
+	          &checksum,
+	          &flags,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_raw_location_descriptor_get(
+	          raw_location_descriptor,
+	          NULL,
+	          &size,
+	          &checksum,
+	          &flags,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_raw_location_descriptor_get(
+	          raw_location_descriptor,
+	          &offset,
+	          NULL,
+	          &checksum,
+	          &flags,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_raw_location_descriptor_get(
+	          raw_location_descriptor,
+	          &offset,
+	          &size,
+	          NULL,
+	          &flags,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_raw_location_descriptor_get(
+	          raw_location_descriptor,
+	          &offset,
+	          &size,
+	          &checksum,
+	          NULL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libvslvm_raw_location_descriptor_free(
+	          &raw_location_descriptor,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "raw_location_descriptor",
+	 raw_location_descriptor );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( raw_location_descriptor != NULL )
+	{
+		libvslvm_raw_location_descriptor_free(
+		 &raw_location_descriptor,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libvslvm_raw_location_descriptor_set function
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_raw_location_descriptor_set(
+     void )
+{
+	libcerror_error_t *error                                    = NULL;
+	libvslvm_raw_location_descriptor_t *raw_location_descriptor = NULL;
+	int result                                                  = 0;
+
+	/* Initialize test
+	 */
+	result = libvslvm_raw_location_descriptor_initialize(
+	          &raw_location_descriptor,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "raw_location_descriptor",
+	 raw_location_descriptor );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = libvslvm_raw_location_descriptor_set(
+	          raw_location_descriptor,
+	          4096,
+	          512,
+	          0x12345678UL,
+	          0x00000001UL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvslvm_raw_location_descriptor_set(
+	          NULL,
+	          4096,
+	          512,
+	          0x12345678UL,
+	          0x00000001UL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_raw_location_descriptor_set(
+	          raw_location_descriptor,
+	          -1,
+	          512,
+	          0x12345678UL,
+	          0x00000001UL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_raw_location_descriptor_set(
+	          raw_location_descriptor,
+	          4096,
+	          (size64_t) INT64_MAX + 1,
+	          0x12345678UL,
+	          0x00000001UL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libvslvm_raw_location_descriptor_free(
+	          &raw_location_descriptor,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "raw_location_descriptor",
+	 raw_location_descriptor );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( raw_location_descriptor != NULL )
+	{
+		libvslvm_raw_location_descriptor_free(
+		 &raw_location_descriptor,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT ) */
 
 /* The main program
@@ -297,9 +670,13 @@ int main(
 	 "libvslvm_raw_location_descriptor_free",
 	 vslvm_test_raw_location_descriptor_free );
 
-	/* TODO: add tests for libvslvm_raw_location_descriptor_get */
+	VSLVM_TEST_RUN(
+	 "libvslvm_raw_location_descriptor_get",
+	 vslvm_test_raw_location_descriptor_get );
 
-	/* TODO: add tests for libvslvm_raw_location_descriptor_set */
+	VSLVM_TEST_RUN(
+	 "libvslvm_raw_location_descriptor_set",
+	 vslvm_test_raw_location_descriptor_set );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT ) */
 

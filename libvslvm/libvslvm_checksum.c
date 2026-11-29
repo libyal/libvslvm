@@ -114,22 +114,22 @@ int libvslvm_checksum_calculate_crc32(
 
 		return( -1 );
 	}
-        if( libvslvm_checksum_crc32_table_computed == 0 )
+	if( libvslvm_checksum_crc32_table_computed == 0 )
 	{
 		libvslvm_checksum_initialize_crc32_table(
 		 0xedb88320UL );
 	}
 	safe_checksum = initial_value ^ (uint32_t) 0xffffffffUL;
 
-        for( buffer_offset = 0;
+	for( buffer_offset = 0;
 	     buffer_offset < size;
 	     buffer_offset++ )
 	{
 		table_index = ( safe_checksum ^ buffer[ buffer_offset ] ) & 0x000000ffUL;
 
 		safe_checksum = libvslvm_checksum_crc32_table[ table_index ] ^ ( safe_checksum >> 8 );
-        }
-        *checksum = safe_checksum ^ 0xffffffffUL;
+	}
+	*checksum = safe_checksum ^ 0xffffffffUL;
 
 	return( 1 );
 }
@@ -182,23 +182,23 @@ int libvslvm_checksum_calculate_weak_crc32(
 
 		return( -1 );
 	}
-        if( libvslvm_checksum_crc32_table_computed == 0 )
+	if( libvslvm_checksum_crc32_table_computed == 0 )
 	{
 		libvslvm_checksum_initialize_crc32_table(
 		 0xedb88320UL );
 	}
 	safe_checksum = initial_value;
 
-        for( buffer_offset = 0;
+	for( buffer_offset = 0;
 	     buffer_offset < size;
 	     buffer_offset++ )
 	{
 		table_index = ( safe_checksum ^ buffer[ buffer_offset ] ) & 0x000000ffUL;
 
 		safe_checksum = libvslvm_checksum_crc32_table[ table_index ] ^ ( safe_checksum >> 8 );
-        }
+	}
 	*checksum = safe_checksum;
 
-        return( 1 );
+	return( 1 );
 }
 

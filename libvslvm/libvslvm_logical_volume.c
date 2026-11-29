@@ -684,11 +684,11 @@ ssize_t libvslvm_logical_volume_read_buffer(
 	}
 #endif
 	read_count = libvslvm_internal_logical_volume_read_buffer_from_file_io_pool(
-		      internal_logical_volume,
-		      internal_logical_volume->physical_volume_file_io_pool,
-		      buffer,
-		      buffer_size,
-		      error );
+	              internal_logical_volume,
+	              internal_logical_volume->physical_volume_file_io_pool,
+	              buffer,
+	              buffer_size,
+	              error );
 
 	if( read_count == -1 )
 	{
@@ -777,11 +777,11 @@ ssize_t libvslvm_logical_volume_read_buffer_at_offset(
 		goto on_error;
 	}
 	read_count = libvslvm_internal_logical_volume_read_buffer_from_file_io_pool(
-		      internal_logical_volume,
-		      internal_logical_volume->physical_volume_file_io_pool,
-		      buffer,
-		      buffer_size,
-		      error );
+	              internal_logical_volume,
+	              internal_logical_volume->physical_volume_file_io_pool,
+	              buffer,
+	              buffer_size,
+	              error );
 
 	if( read_count == -1 )
 	{
@@ -1177,7 +1177,7 @@ int libvslvm_logical_volume_get_name(
      libcerror_error_t **error )
 {
 	libvslvm_internal_logical_volume_t *internal_logical_volume = NULL;
-	static char *function                                       = "libvslvm_logical_volume_set_name";
+	static char *function                                       = "libvslvm_logical_volume_get_name";
 	int result                                                  = 1;
 
 	if( logical_volume == NULL )
@@ -1323,7 +1323,7 @@ int libvslvm_logical_volume_get_identifier(
      libcerror_error_t **error )
 {
 	libvslvm_internal_logical_volume_t *internal_logical_volume = NULL;
-	static char *function                                       = "libvslvm_logical_volume_set_identifier";
+	static char *function                                       = "libvslvm_logical_volume_get_identifier";
 	int result                                                  = 1;
 
 	if( logical_volume == NULL )
@@ -1587,7 +1587,7 @@ int libvslvm_logical_volume_read_chunk_data(
 	     chunk_data,
 	     file_io_pool,
 	     element_data_file_index,
-             element_data_offset,
+	     element_data_offset,
 	     error ) != 1 )
 	{
 		libcerror_error_set(

@@ -21,19 +21,29 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
+#include <narrow_string.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
 #include <stdlib.h>
 #endif
 
+#include "vslvm_test_libbfio.h"
 #include "vslvm_test_libcerror.h"
 #include "vslvm_test_libvslvm.h"
 #include "vslvm_test_macros.h"
 #include "vslvm_test_memory.h"
 #include "vslvm_test_unused.h"
 
+#include "../libvslvm/libvslvm_data_area_descriptor.h"
+#include "../libvslvm/libvslvm_io_handle.h"
 #include "../libvslvm/libvslvm_logical_volume.h"
+#include "../libvslvm/libvslvm_logical_volume_values.h"
+#include "../libvslvm/libvslvm_physical_volume.h"
+#include "../libvslvm/libvslvm_segment.h"
+#include "../libvslvm/libvslvm_stripe.h"
+#include "../libvslvm/libvslvm_volume_group.h"
 
 /* Tests the libvslvm_logical_volume_free function
  * Returns 1 if successful or 0 if not
@@ -75,6 +85,1209 @@ on_error:
 
 #if defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT )
 
+/* Helper to set up a logical volume backed by an in-memory 64 KiB physical volume
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_logical_volume_setup(
+     uint8_t *backing_data,
+     size_t backing_data_size,
+     libvslvm_io_handle_t **io_handle,
+     libvslvm_volume_group_t **volume_group,
+     libbfio_pool_t **file_io_pool,
+     libvslvm_logical_volume_values_t **logical_volume_values,
+     libvslvm_logical_volume_t **logical_volume )
+{
+	const char *test_identifier                           = "fedcba-4321-8765-2109-6543-0987-654321";
+	libbfio_handle_t *file_io_handle                      = NULL;
+	libcerror_error_t *error                              = NULL;
+	libvslvm_data_area_descriptor_t *data_area_descriptor = NULL;
+	libvslvm_physical_volume_t *physical_volume           = NULL;
+	libvslvm_segment_t *segment                           = NULL;
+	libvslvm_stripe_t *stripe                             = NULL;
+	size_t byte_index                                     = 0;
+	int entry_index                                       = 0;
+	int result                                            = 0;
+
+	for( byte_index = 0;
+	     byte_index < backing_data_size;
+	     byte_index++ )
+	{
+		backing_data[ byte_index ] = (uint8_t) ( ( byte_index * 7 + 3 ) & 0xff );
+	}
+	result = libvslvm_io_handle_initialize(
+	          io_handle,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_volume_group_initialize(
+	          volume_group,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_physical_volume_initialize(
+	          &physical_volume,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_physical_volume_set_name(
+	          physical_volume,
+	          "pv0",
+	          4,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_data_area_descriptor_initialize(
+	          &data_area_descriptor,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_data_area_descriptor_set(
+	          data_area_descriptor,
+	          0,
+	          0,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libcdata_array_append_entry(
+	          ( (libvslvm_internal_physical_volume_t *) physical_volume )->data_area_descriptors_array,
+	          &entry_index,
+	          (intptr_t *) data_area_descriptor,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	data_area_descriptor = NULL;
+
+	result = libvslvm_volume_group_append_physical_volume(
+	          *volume_group,
+	          physical_volume,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	physical_volume = NULL;
+
+	result = libbfio_memory_range_initialize(
+	          &file_io_handle,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_memory_range_set(
+	          file_io_handle,
+	          backing_data,
+	          backing_data_size,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_pool_initialize(
+	          file_io_pool,
+	          0,
+	          0,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_pool_append_handle(
+	          *file_io_pool,
+	          &entry_index,
+	          file_io_handle,
+	          LIBBFIO_OPEN_READ,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	file_io_handle = NULL;
+
+	result = libvslvm_logical_volume_values_initialize(
+	          logical_volume_values,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_logical_volume_values_set_name(
+	          *logical_volume_values,
+	          "lv0",
+	          4,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_logical_volume_values_set_identifier(
+	          *logical_volume_values,
+	          test_identifier,
+	          39,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_segment_initialize(
+	          &segment,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	( (libvslvm_internal_segment_t *) segment )->offset = 0;
+	( (libvslvm_internal_segment_t *) segment )->size   = (size64_t) backing_data_size;
+
+	result = libvslvm_stripe_initialize(
+	          &stripe,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_internal_stripe_set_physical_volume_name(
+	          (libvslvm_internal_stripe_t *) stripe,
+	          "pv0",
+	          4,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_stripe_set_data_area_offset(
+	          stripe,
+	          0,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_segment_append_stripe(
+	          segment,
+	          stripe,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	stripe = NULL;
+
+	result = libvslvm_logical_volume_values_append_segment(
+	          *logical_volume_values,
+	          segment,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	segment = NULL;
+
+	result = libvslvm_logical_volume_initialize(
+	          logical_volume,
+	          *io_handle,
+	          *volume_group,
+	          *file_io_pool,
+	          *logical_volume_values,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "logical_volume",
+	 *logical_volume );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( stripe != NULL )
+	{
+		libvslvm_internal_stripe_free(
+		 (libvslvm_internal_stripe_t **) &stripe,
+		 NULL );
+	}
+	if( segment != NULL )
+	{
+		libvslvm_internal_segment_free(
+		 (libvslvm_internal_segment_t **) &segment,
+		 NULL );
+	}
+	if( data_area_descriptor != NULL )
+	{
+		libvslvm_data_area_descriptor_free(
+		 &data_area_descriptor,
+		 NULL );
+	}
+	if( physical_volume != NULL )
+	{
+		libvslvm_internal_physical_volume_free(
+		 (libvslvm_internal_physical_volume_t **) &physical_volume,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libvslvm_logical_volume_initialize function
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_logical_volume_initialize(
+     void )
+{
+	uint8_t backing_data[ 65536 ];
+
+	libbfio_pool_t *file_io_pool                                = NULL;
+	libcerror_error_t *error                                    = NULL;
+	libvslvm_io_handle_t *io_handle                             = NULL;
+	libvslvm_logical_volume_t *logical_volume                   = NULL;
+	libvslvm_logical_volume_values_t *bad_logical_volume_values = NULL;
+	libvslvm_logical_volume_values_t *logical_volume_values     = NULL;
+	libvslvm_segment_t *bad_segment                             = NULL;
+	libvslvm_stripe_t *bad_stripe                               = NULL;
+	libvslvm_volume_group_t *volume_group                       = NULL;
+	int result                                                  = 0;
+
+	/* Test regular initialization and free
+	 */
+	result = vslvm_test_logical_volume_setup(
+	          backing_data,
+	          65536,
+	          &io_handle,
+	          &volume_group,
+	          &file_io_pool,
+	          &logical_volume_values,
+	          &logical_volume );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test error cases
+	 */
+	result = libvslvm_logical_volume_initialize(
+	          NULL,
+	          io_handle,
+	          volume_group,
+	          file_io_pool,
+	          logical_volume_values,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_logical_volume_initialize(
+	          &logical_volume,
+	          io_handle,
+	          volume_group,
+	          file_io_pool,
+	          logical_volume_values,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_logical_volume_free(
+	          &logical_volume,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_logical_volume_initialize(
+	          &logical_volume,
+	          io_handle,
+	          volume_group,
+	          file_io_pool,
+	          NULL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test unsupported number of stripes (0 stripes)
+	 */
+	result = libvslvm_logical_volume_values_initialize(
+	          &bad_logical_volume_values,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_segment_initialize(
+	          &bad_segment,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_logical_volume_values_append_segment(
+	          bad_logical_volume_values,
+	          bad_segment,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_logical_volume_initialize(
+	          &logical_volume,
+	          io_handle,
+	          volume_group,
+	          file_io_pool,
+	          bad_logical_volume_values,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test stripe referencing unknown physical volume name
+	 */
+	result = libvslvm_stripe_initialize(
+	          &bad_stripe,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_internal_stripe_set_physical_volume_name(
+	          (libvslvm_internal_stripe_t *) bad_stripe,
+	          "missing_pv",
+	          11,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_segment_append_stripe(
+	          bad_segment,
+	          bad_stripe,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	bad_stripe  = NULL;
+	bad_segment = NULL;
+
+	result = libvslvm_logical_volume_initialize(
+	          &logical_volume,
+	          io_handle,
+	          volume_group,
+	          file_io_pool,
+	          bad_logical_volume_values,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_logical_volume_values_free(
+	          &bad_logical_volume_values,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Clean up
+	 */
+	libvslvm_logical_volume_values_free(
+	 &logical_volume_values,
+	 NULL );
+	libbfio_pool_free(
+	 &file_io_pool,
+	 NULL );
+	libvslvm_internal_volume_group_free(
+	 (libvslvm_internal_volume_group_t **) &volume_group,
+	 NULL );
+	libvslvm_io_handle_free(
+	 &io_handle,
+	 NULL );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( bad_stripe != NULL )
+	{
+		libvslvm_internal_stripe_free(
+		 (libvslvm_internal_stripe_t **) &bad_stripe,
+		 NULL );
+	}
+	if( bad_logical_volume_values != NULL )
+	{
+		libvslvm_logical_volume_values_free(
+		 &bad_logical_volume_values,
+		 NULL );
+	}
+	if( logical_volume != NULL )
+	{
+		libvslvm_logical_volume_free(
+		 &logical_volume,
+		 NULL );
+	}
+	if( logical_volume_values != NULL )
+	{
+		libvslvm_logical_volume_values_free(
+		 &logical_volume_values,
+		 NULL );
+	}
+	if( file_io_pool != NULL )
+	{
+		libbfio_pool_free(
+		 &file_io_pool,
+		 NULL );
+	}
+	if( volume_group != NULL )
+	{
+		libvslvm_internal_volume_group_free(
+		 (libvslvm_internal_volume_group_t **) &volume_group,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libvslvm_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests reading, seeking, and property getters of libvslvm_logical_volume
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_logical_volume_read_seek_and_getters(
+     void )
+{
+	uint8_t backing_data[ 65536 ];
+	uint8_t read_buffer[ 512 ];
+	char string_buffer[ 64 ];
+
+	const char *expected_identifier                         = "fedcba-4321-8765-2109-6543-0987-654321";
+	libbfio_pool_t *file_io_pool                            = NULL;
+	libcerror_error_t *error                                = NULL;
+	libvslvm_io_handle_t *io_handle                         = NULL;
+	libvslvm_logical_volume_t *logical_volume               = NULL;
+	libvslvm_logical_volume_values_t *logical_volume_values = NULL;
+	libvslvm_segment_t *segment                             = NULL;
+	libvslvm_volume_group_t *volume_group                   = NULL;
+	off64_t offset                                          = 0;
+	size64_t size                                           = 0;
+	size_t string_size                                      = 0;
+	ssize_t read_count                                      = 0;
+	int number_of_segments                                  = 0;
+	int result                                              = 0;
+
+	/* Initialize test
+	 */
+	result = vslvm_test_logical_volume_setup(
+	          backing_data,
+	          65536,
+	          &io_handle,
+	          &volume_group,
+	          &file_io_pool,
+	          &logical_volume_values,
+	          &logical_volume );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test get_size
+	 */
+	result = libvslvm_logical_volume_get_size(
+	          logical_volume,
+	          &size,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_EQUAL_UINT64(
+	 "size",
+	 size,
+	 (size64_t) 65536 );
+
+	result = libvslvm_logical_volume_get_size(
+	          NULL,
+	          &size,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_logical_volume_get_size(
+	          logical_volume,
+	          NULL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test read_buffer and get_offset
+	 */
+	read_count = libvslvm_logical_volume_read_buffer(
+	              logical_volume,
+	              read_buffer,
+	              0,
+	              &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) 0 );
+
+	read_count = libvslvm_logical_volume_read_buffer(
+	              logical_volume,
+	              read_buffer,
+	              512,
+	              &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) 512 );
+
+	result = memory_compare(
+	          read_buffer,
+	          backing_data,
+	          512 );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = libvslvm_logical_volume_get_offset(
+	          logical_volume,
+	          &offset,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 offset,
+	 (off64_t) 512 );
+
+	/* Test read_buffer_at_offset
+	 */
+	read_count = libvslvm_logical_volume_read_buffer_at_offset(
+	              logical_volume,
+	              read_buffer,
+	              256,
+	              1024,
+	              &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) 256 );
+
+	result = memory_compare(
+	          read_buffer,
+	          &( backing_data[ 1024 ] ),
+	          256 );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	/* Test read at end of volume (clamping & EOF)
+	 */
+	read_count = libvslvm_logical_volume_read_buffer_at_offset(
+	              logical_volume,
+	              read_buffer,
+	              512,
+	              65536 - 128,
+	              &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) 128 );
+
+	read_count = libvslvm_logical_volume_read_buffer(
+	              logical_volume,
+	              read_buffer,
+	              512,
+	              &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) 0 );
+
+	/* Test seek_offset (SEEK_SET, SEEK_CUR, SEEK_END)
+	 */
+	offset = libvslvm_logical_volume_seek_offset(
+	          logical_volume,
+	          100,
+	          SEEK_SET,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 offset,
+	 (off64_t) 100 );
+
+	offset = libvslvm_logical_volume_seek_offset(
+	          logical_volume,
+	          50,
+	          SEEK_CUR,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 offset,
+	 (off64_t) 150 );
+
+	offset = libvslvm_logical_volume_seek_offset(
+	          logical_volume,
+	          -16,
+	          SEEK_END,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 offset,
+	 (off64_t) ( 65536 - 16 ) );
+
+	/* Test read/seek/get_offset error cases
+	 */
+	read_count = libvslvm_logical_volume_read_buffer(
+	              NULL,
+	              read_buffer,
+	              512,
+	              &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	read_count = libvslvm_logical_volume_read_buffer_at_offset(
+	              NULL,
+	              read_buffer,
+	              512,
+	              0,
+	              &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	read_count = libvslvm_logical_volume_read_buffer_at_offset(
+	              logical_volume,
+	              read_buffer,
+	              512,
+	              -1,
+	              &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_SSIZE(
+	 "read_count",
+	 read_count,
+	 (ssize_t) -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	offset = libvslvm_logical_volume_seek_offset(
+	          NULL,
+	          0,
+	          SEEK_SET,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 offset,
+	 (off64_t) -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	offset = libvslvm_logical_volume_seek_offset(
+	          logical_volume,
+	          0,
+	          -1,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 offset,
+	 (off64_t) -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	offset = libvslvm_logical_volume_seek_offset(
+	          logical_volume,
+	          -1,
+	          SEEK_SET,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 offset,
+	 (off64_t) -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_logical_volume_get_offset(
+	          NULL,
+	          &offset,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_logical_volume_get_offset(
+	          logical_volume,
+	          NULL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test name and identifier getters
+	 */
+	result = libvslvm_logical_volume_get_name_size(
+	          logical_volume,
+	          &string_size,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_EQUAL_SIZE(
+	 "string_size",
+	 string_size,
+	 (size_t) 4 );
+
+	result = libvslvm_logical_volume_get_name(
+	          logical_volume,
+	          string_buffer,
+	          64,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = narrow_string_compare(
+	          string_buffer,
+	          "lv0",
+	          4 );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = libvslvm_logical_volume_get_identifier_size(
+	          logical_volume,
+	          &string_size,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_EQUAL_SIZE(
+	 "string_size",
+	 string_size,
+	 (size_t) 39 );
+
+	result = libvslvm_logical_volume_get_identifier(
+	          logical_volume,
+	          string_buffer,
+	          64,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = narrow_string_compare(
+	          string_buffer,
+	          expected_identifier,
+	          39 );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	/* Test name/identifier getter error cases
+	 */
+	result = libvslvm_logical_volume_get_name_size(
+	          NULL,
+	          &string_size,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_logical_volume_get_name(
+	          NULL,
+	          string_buffer,
+	          64,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_logical_volume_get_identifier_size(
+	          NULL,
+	          &string_size,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_logical_volume_get_identifier(
+	          NULL,
+	          string_buffer,
+	          64,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test segment getters
+	 */
+	result = libvslvm_logical_volume_get_number_of_segments(
+	          logical_volume,
+	          &number_of_segments,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "number_of_segments",
+	 number_of_segments,
+	 1 );
+
+	result = libvslvm_logical_volume_get_segment(
+	          logical_volume,
+	          0,
+	          &segment,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "segment",
+	 segment );
+
+	result = libvslvm_segment_free(
+	          &segment,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_logical_volume_get_number_of_segments(
+	          NULL,
+	          &number_of_segments,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_logical_volume_get_segment(
+	          NULL,
+	          0,
+	          &segment,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test read_chunk_data error cases
+	 */
+	result = libvslvm_logical_volume_read_chunk_data(
+	          NULL,
+	          file_io_pool,
+	          NULL,
+	          NULL,
+	          0,
+	          0,
+	          0,
+	          0,
+	          0,
+	          0,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libvslvm_logical_volume_free(
+	          &logical_volume,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	libvslvm_logical_volume_values_free(
+	 &logical_volume_values,
+	 NULL );
+	libbfio_pool_free(
+	 &file_io_pool,
+	 NULL );
+	libvslvm_internal_volume_group_free(
+	 (libvslvm_internal_volume_group_t **) &volume_group,
+	 NULL );
+	libvslvm_io_handle_free(
+	 &io_handle,
+	 NULL );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( segment != NULL )
+	{
+		libvslvm_segment_free(
+		 &segment,
+		 NULL );
+	}
+	if( logical_volume != NULL )
+	{
+		libvslvm_logical_volume_free(
+		 &logical_volume,
+		 NULL );
+	}
+	if( logical_volume_values != NULL )
+	{
+		libvslvm_logical_volume_values_free(
+		 &logical_volume_values,
+		 NULL );
+	}
+	if( file_io_pool != NULL )
+	{
+		libbfio_pool_free(
+		 &file_io_pool,
+		 NULL );
+	}
+	if( volume_group != NULL )
+	{
+		libvslvm_internal_volume_group_free(
+		 (libvslvm_internal_volume_group_t **) &volume_group,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libvslvm_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT ) */
 
 /* The main program
@@ -94,7 +1307,9 @@ int main(
 
 #if defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT )
 
-	/* TODO: add tests for libvslvm_logical_volume_initialize */
+	VSLVM_TEST_RUN(
+	 "libvslvm_logical_volume_initialize",
+	 vslvm_test_logical_volume_initialize );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT ) */
 
@@ -104,27 +1319,9 @@ int main(
 
 #if defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT )
 
-	/* TODO: add tests for libvslvm_logical_volume_read_buffer */
-
-	/* TODO: add tests for libvslvm_logical_volume_read_buffer_at_offset */
-
-	/* TODO: add tests for libvslvm_logical_volume_seek_offset */
-
-	/* TODO: add tests for libvslvm_logical_volume_get_offset */
-
-	/* TODO: add tests for libvslvm_logical_volume_get_size */
-
-	/* TODO: add tests for libvslvm_logical_volume_get_name_size */
-
-	/* TODO: add tests for libvslvm_logical_volume_get_name */
-
-	/* TODO: add tests for libvslvm_logical_volume_get_identifier_size */
-
-	/* TODO: add tests for libvslvm_logical_volume_get_identifier */
-
-	/* TODO: add tests for libvslvm_logical_volume_get_number_of_segments */
-
-	/* TODO: add tests for libvslvm_logical_volume_get_segment */
+	VSLVM_TEST_RUN(
+	 "libvslvm_logical_volume_read_seek_and_getters",
+	 vslvm_test_logical_volume_read_seek_and_getters );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT ) */
 

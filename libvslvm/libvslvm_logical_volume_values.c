@@ -216,7 +216,7 @@ int libvslvm_logical_volume_values_get_name(
      size_t name_size,
      libcerror_error_t **error )
 {
-	static char *function = "libvslvm_logical_volume_values_set_name";
+	static char *function = "libvslvm_logical_volume_values_get_name";
 
 	if( logical_volume_values == NULL )
 	{
@@ -436,7 +436,7 @@ int libvslvm_logical_volume_values_get_identifier(
      size_t identifier_size,
      libcerror_error_t **error )
 {
-	static char *function = "libvslvm_logical_volume_values_set_identifier";
+	static char *function = "libvslvm_logical_volume_values_get_identifier";
 
 	if( logical_volume_values == NULL )
 	{

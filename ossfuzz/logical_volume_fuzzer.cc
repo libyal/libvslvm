@@ -199,7 +199,7 @@ int LLVMFuzzerTestOneInput(
 			     read_iterator < 128;
 			     read_iterator++ )
 			{
-				if( volume_offset >= volume_size )
+				if( (size64_t) volume_offset >= volume_size )
 				{
 					break;
 				}

@@ -111,6 +111,7 @@ vslvm_test_error_LDADD = \
 vslvm_test_handle_SOURCES = \
 	vslvm_test_getopt.c vslvm_test_getopt.h \
 	vslvm_test_handle.c \
+	vslvm_test_libbfio.h \
 	vslvm_test_libcerror.h \
 	vslvm_test_libclocale.h \
 	vslvm_test_libcnotify.h \
@@ -120,7 +121,11 @@ vslvm_test_handle_SOURCES = \
 	vslvm_test_memory.c vslvm_test_memory.h
 
 vslvm_test_handle_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
 	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
 	@LIBCNOTIFY_LIBADD@ \
 	@LIBCLOCALE_LIBADD@ \
 	@LIBCDATA_LIBADD@ \
@@ -142,6 +147,7 @@ vslvm_test_io_handle_LDADD = \
 	@LIBCERROR_LIBADD@
 
 vslvm_test_logical_volume_SOURCES = \
+	vslvm_test_libbfio.h \
 	vslvm_test_libcerror.h \
 	vslvm_test_libvslvm.h \
 	vslvm_test_logical_volume.c \
@@ -150,8 +156,18 @@ vslvm_test_logical_volume_SOURCES = \
 	vslvm_test_unused.h
 
 vslvm_test_logical_volume_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libvslvm/libvslvm.la \
-	@LIBCERROR_LIBADD@
+	@LIBCTHREADS_LIBADD@ \
+	@LIBCERROR_LIBADD@ \
+	@PTHREAD_LIBADD@
 
 vslvm_test_logical_volume_values_SOURCES = \
 	vslvm_test_libcerror.h \
@@ -166,6 +182,7 @@ vslvm_test_logical_volume_values_LDADD = \
 	@LIBCERROR_LIBADD@
 
 vslvm_test_metadata_SOURCES = \
+	vslvm_test_libbfio.h \
 	vslvm_test_libcerror.h \
 	vslvm_test_libvslvm.h \
 	vslvm_test_macros.h \
@@ -174,10 +191,19 @@ vslvm_test_metadata_SOURCES = \
 	vslvm_test_unused.h
 
 vslvm_test_metadata_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libvslvm/libvslvm.la \
 	@LIBCERROR_LIBADD@
 
 vslvm_test_metadata_area_SOURCES = \
+	vslvm_test_libbfio.h \
 	vslvm_test_libcerror.h \
 	vslvm_test_libvslvm.h \
 	vslvm_test_macros.h \
@@ -186,6 +212,14 @@ vslvm_test_metadata_area_SOURCES = \
 	vslvm_test_unused.h
 
 vslvm_test_metadata_area_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libvslvm/libvslvm.la \
 	@LIBCERROR_LIBADD@
 
@@ -201,6 +235,7 @@ vslvm_test_notify_LDADD = \
 	@LIBCERROR_LIBADD@
 
 vslvm_test_physical_volume_SOURCES = \
+	vslvm_test_libbfio.h \
 	vslvm_test_libcerror.h \
 	vslvm_test_libvslvm.h \
 	vslvm_test_macros.h \
@@ -209,6 +244,14 @@ vslvm_test_physical_volume_SOURCES = \
 	vslvm_test_unused.h
 
 vslvm_test_physical_volume_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libvslvm/libvslvm.la \
 	@LIBCERROR_LIBADD@
 

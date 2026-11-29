@@ -556,7 +556,7 @@ int libvslvm_volume_group_get_identifier(
      libcerror_error_t **error )
 {
 	libvslvm_internal_volume_group_t *internal_volume_group = NULL;
-	static char *function                                   = "libvslvm_volume_group_set_identifier";
+	static char *function                                   = "libvslvm_volume_group_get_identifier";
 
 	if( volume_group == NULL )
 	{

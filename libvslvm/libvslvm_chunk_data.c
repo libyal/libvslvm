@@ -249,11 +249,11 @@ int libvslvm_chunk_data_read_file_io_pool(
 		return( -1 );
 	}
 	read_count = libbfio_pool_read_buffer(
-		      file_io_pool,
-		      file_io_pool_entry,
-		      chunk_data->data,
-		      chunk_data->data_size,
-		      error );
+	              file_io_pool,
+	              file_io_pool_entry,
+	              chunk_data->data,
+	              chunk_data->data_size,
+	              error );
 
 	if( read_count != (ssize_t) chunk_data->data_size )
 	{

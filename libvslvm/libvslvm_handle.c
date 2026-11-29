@@ -319,12 +319,12 @@ int libvslvm_handle_open(
 	     1,
 	     error ) != 1 )
 	{
-                libcerror_error_set(
-                 error,
-                 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-                 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-                 "%s: unable to set track offsets read in file IO handle.",
-                 function );
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+		 "%s: unable to set track offsets read in file IO handle.",
+		 function );
 
 		goto on_error;
 	}
@@ -338,14 +338,14 @@ int libvslvm_handle_open(
 	     filename_length + 1,
 	     error ) != 1 )
 	{
-                libcerror_error_set(
-                 error,
-                 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-                 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-                 "%s: unable to set filename in file IO handle.",
-                 function );
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+		 "%s: unable to set filename in file IO handle.",
+		 function );
 
-                goto on_error;
+		goto on_error;
 	}
 	if( libvslvm_handle_open_file_io_handle(
 	     handle,
@@ -361,7 +361,7 @@ int libvslvm_handle_open(
 		 function,
 		 filename );
 
-                goto on_error;
+		goto on_error;
 	}
 	internal_handle->file_io_handle_created_in_library = 1;
 
@@ -459,12 +459,12 @@ int libvslvm_handle_open_wide(
 	     1,
 	     error ) != 1 )
 	{
-                libcerror_error_set(
-                 error,
-                 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-                 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-                 "%s: unable to set track offsets read in file IO handle.",
-                 function );
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+		 "%s: unable to set track offsets read in file IO handle.",
+		 function );
 
 		goto on_error;
 	}
@@ -478,12 +478,12 @@ int libvslvm_handle_open_wide(
 	     filename_length + 1,
 	     error ) != 1 )
 	{
-                libcerror_error_set(
-                 error,
-                 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-                 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-                 "%s: unable to set filename in file IO handle.",
-                 function );
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+		 "%s: unable to set filename in file IO handle.",
+		 function );
 
 		goto on_error;
 	}
@@ -670,7 +670,7 @@ int libvslvm_handle_open_physical_volume_files(
      int number_of_filenames,
      libcerror_error_t **error )
 {
-        libbfio_pool_t *file_io_pool                = NULL;
+	libbfio_pool_t *file_io_pool                = NULL;
 	libvslvm_internal_handle_t *internal_handle = NULL;
 	libvslvm_volume_group_t *volume_group       = NULL;
 	static char *function                       = "libvslvm_handle_open_physical_volume_files";
@@ -698,6 +698,28 @@ int libvslvm_handle_open_physical_volume_files(
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_VALUE_ALREADY_SET,
 		 "%s: invalid handle - physical volume file IO pool already exists.",
+		 function );
+
+		return( -1 );
+	}
+	if( filenames == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid filenames.",
+		 function );
+
+		return( -1 );
+	}
+	if( number_of_filenames <= 0 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_ZERO_OR_LESS,
+		 "%s: invalid number of filenames value zero or less.",
 		 function );
 
 		return( -1 );
@@ -812,14 +834,14 @@ int libvslvm_handle_open_physical_volume_files(
 	     file_io_pool,
 	     error ) != 1 )
 	{
-                libcerror_error_set(
-                 error,
-                 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-                 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-                 "%s: unable to read data area table.",
-                 function );
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+		 "%s: unable to read data area table.",
+		 function );
 
-                goto on_error;
+		goto on_error;
 	}
 	internal_handle->physical_volume_file_io_pool                    = file_io_pool;
 	internal_handle->physical_volume_file_io_pool_created_in_library = 1;
@@ -851,7 +873,7 @@ int libvslvm_handle_open_physical_volume_files_wide(
      int number_of_filenames,
      libcerror_error_t **error )
 {
-        libbfio_pool_t *file_io_pool                = NULL;
+	libbfio_pool_t *file_io_pool                = NULL;
 	libvslvm_internal_handle_t *internal_handle = NULL;
 	libvslvm_volume_group_t *volume_group       = NULL;
 	static char *function                       = "libvslvm_handle_open_physical_volume_files_wide";
@@ -879,6 +901,28 @@ int libvslvm_handle_open_physical_volume_files_wide(
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_VALUE_ALREADY_SET,
 		 "%s: invalid handle - physical volume file IO pool already exists.",
+		 function );
+
+		return( -1 );
+	}
+	if( filenames == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid filenames.",
+		 function );
+
+		return( -1 );
+	}
+	if( number_of_filenames <= 0 )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_VALUE_ZERO_OR_LESS,
+		 "%s: invalid number of filenames value zero or less.",
 		 function );
 
 		return( -1 );
@@ -993,14 +1037,14 @@ int libvslvm_handle_open_physical_volume_files_wide(
 	     file_io_pool,
 	     error ) != 1 )
 	{
-                libcerror_error_set(
-                 error,
-                 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-                 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-                 "%s: unable to read data area table.",
-                 function );
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+		 "%s: unable to read data area table.",
+		 function );
 
-                goto on_error;
+		goto on_error;
 	}
 	internal_handle->physical_volume_file_io_pool                    = file_io_pool;
 	internal_handle->physical_volume_file_io_pool_created_in_library = 1;
@@ -1137,14 +1181,14 @@ int libvslvm_handle_open_physical_volume_files_file_io_pool(
 	     file_io_pool,
 	     error ) != 1 )
 	{
-                libcerror_error_set(
-                 error,
-                 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-                 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-                 "%s: unable to read data area table.",
-                 function );
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+		 "%s: unable to read data area table.",
+		 function );
 
-                return( -1 );
+		return( -1 );
 	}
 	internal_handle->physical_volume_file_io_pool = file_io_pool;
 
@@ -1206,14 +1250,14 @@ int libvslvm_internal_handle_open_physical_volume_file(
 	     1,
 	     error ) != 1 )
 	{
-                libcerror_error_set(
-                 error,
-                 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-                 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-                 "%s: unable to set track offsets read in file IO handle.",
-                 function );
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+		 "%s: unable to set track offsets read in file IO handle.",
+		 function );
 
-                goto on_error;
+		goto on_error;
 	}
 #endif
 	filename_length = narrow_string_length(
@@ -1225,14 +1269,14 @@ int libvslvm_internal_handle_open_physical_volume_file(
 	     filename_length + 1,
 	     error ) != 1 )
 	{
-                libcerror_error_set(
-                 error,
-                 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-                 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-                 "%s: unable to set filename in file IO handle.",
-                 function );
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+		 "%s: unable to set filename in file IO handle.",
+		 function );
 
-                goto on_error;
+		goto on_error;
 	}
 	if( libvslvm_internal_handle_open_physical_volume_file_io_handle(
 	     internal_handle,
@@ -1312,7 +1356,7 @@ int libvslvm_internal_handle_open_physical_volume_file_wide(
 		 "%s: unable to create file IO handle.",
 		 function );
 
-                goto on_error;
+		goto on_error;
 	}
 #if defined( HAVE_DEBUG_OUTPUT )
 	if( libbfio_handle_set_track_offsets_read(
@@ -1320,14 +1364,14 @@ int libvslvm_internal_handle_open_physical_volume_file_wide(
 	     1,
 	     error ) != 1 )
 	{
-                libcerror_error_set(
-                 error,
-                 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-                 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-                 "%s: unable to set track offsets read in file IO handle.",
-                 function );
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+		 "%s: unable to set track offsets read in file IO handle.",
+		 function );
 
-                goto on_error;
+		goto on_error;
 	}
 #endif
 	filename_length = wide_string_length(
@@ -1339,14 +1383,14 @@ int libvslvm_internal_handle_open_physical_volume_file_wide(
 	     filename_length + 1,
 	     error ) != 1 )
 	{
-                libcerror_error_set(
-                 error,
-                 LIBCERROR_ERROR_DOMAIN_RUNTIME,
-                 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
-                 "%s: unable to set filename in file IO handle.",
-                 function );
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_SET_FAILED,
+		 "%s: unable to set filename in file IO handle.",
+		 function );
 
-                goto on_error;
+		goto on_error;
 	}
 	if( libvslvm_internal_handle_open_physical_volume_file_io_handle(
 	     internal_handle,
@@ -1620,11 +1664,11 @@ int libvslvm_internal_handle_open_read_data_area_table(
 		while( file_offset < 2048 )
 		{
 			result = libvslvm_physical_volume_read_label_file_io_pool(
-				  physical_volume,
-				  file_io_pool,
-				  physical_volume_index,
-				  file_offset,
-				  error );
+			          physical_volume,
+			          file_io_pool,
+			          physical_volume_index,
+			          file_offset,
+			          error );
 
 			if( result == -1 )
 			{

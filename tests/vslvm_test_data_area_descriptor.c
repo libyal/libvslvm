@@ -270,6 +270,309 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libvslvm_data_area_descriptor_get function
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_data_area_descriptor_get(
+     void )
+{
+	libcerror_error_t *error                              = NULL;
+	libvslvm_data_area_descriptor_t *data_area_descriptor = NULL;
+	off64_t offset                                        = 0;
+	size64_t size                                         = 0;
+	int result                                            = 0;
+
+	/* Initialize test
+	 */
+	result = libvslvm_data_area_descriptor_initialize(
+	          &data_area_descriptor,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "data_area_descriptor",
+	 data_area_descriptor );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvslvm_data_area_descriptor_set(
+	          data_area_descriptor,
+	          4096,
+	          65536,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = libvslvm_data_area_descriptor_get(
+	          data_area_descriptor,
+	          &offset,
+	          &size,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 offset,
+	 (off64_t) 4096 );
+
+	VSLVM_TEST_ASSERT_EQUAL_UINT64(
+	 "size",
+	 size,
+	 (size64_t) 65536 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvslvm_data_area_descriptor_get(
+	          NULL,
+	          &offset,
+	          &size,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_data_area_descriptor_get(
+	          data_area_descriptor,
+	          NULL,
+	          &size,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_data_area_descriptor_get(
+	          data_area_descriptor,
+	          &offset,
+	          NULL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libvslvm_data_area_descriptor_free(
+	          &data_area_descriptor,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "data_area_descriptor",
+	 data_area_descriptor );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( data_area_descriptor != NULL )
+	{
+		libvslvm_data_area_descriptor_free(
+		 &data_area_descriptor,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libvslvm_data_area_descriptor_set function
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_data_area_descriptor_set(
+     void )
+{
+	libcerror_error_t *error                              = NULL;
+	libvslvm_data_area_descriptor_t *data_area_descriptor = NULL;
+	int result                                            = 0;
+
+	/* Initialize test
+	 */
+	result = libvslvm_data_area_descriptor_initialize(
+	          &data_area_descriptor,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "data_area_descriptor",
+	 data_area_descriptor );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = libvslvm_data_area_descriptor_set(
+	          data_area_descriptor,
+	          4096,
+	          65536,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvslvm_data_area_descriptor_set(
+	          NULL,
+	          4096,
+	          65536,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_data_area_descriptor_set(
+	          data_area_descriptor,
+	          -1,
+	          65536,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_data_area_descriptor_set(
+	          data_area_descriptor,
+	          4096,
+	          (size64_t) INT64_MAX + 1,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libvslvm_data_area_descriptor_free(
+	          &data_area_descriptor,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "data_area_descriptor",
+	 data_area_descriptor );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( data_area_descriptor != NULL )
+	{
+		libvslvm_data_area_descriptor_free(
+		 &data_area_descriptor,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT ) */
 
 /* The main program
@@ -297,9 +600,13 @@ int main(
 	 "libvslvm_data_area_descriptor_free",
 	 vslvm_test_data_area_descriptor_free );
 
-	/* TODO: add tests for libvslvm_data_area_descriptor_get */
+	VSLVM_TEST_RUN(
+	 "libvslvm_data_area_descriptor_get",
+	 vslvm_test_data_area_descriptor_get );
 
-	/* TODO: add tests for libvslvm_data_area_descriptor_set */
+	VSLVM_TEST_RUN(
+	 "libvslvm_data_area_descriptor_set",
+	 vslvm_test_data_area_descriptor_set );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT ) */
 

@@ -21,12 +21,14 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
 #include <stdlib.h>
 #endif
 
+#include "vslvm_test_libbfio.h"
 #include "vslvm_test_libcerror.h"
 #include "vslvm_test_libvslvm.h"
 #include "vslvm_test_macros.h"
@@ -315,9 +317,13 @@ on_error:
 int vslvm_test_chunk_data_read_file_io_pool(
      void )
 {
+	uint8_t test_data[ 512 ];
+
+	libbfio_handle_t *file_io_handle  = NULL;
 	libbfio_pool_t *file_io_pool      = NULL;
 	libcerror_error_t *error          = NULL;
 	libvslvm_chunk_data_t *chunk_data = NULL;
+	int entry_index                   = 0;
 	int result                        = 0;
 
 	/* Initialize test
@@ -339,6 +345,105 @@ int vslvm_test_chunk_data_read_file_io_pool(
 	VSLVM_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
+
+	if( memory_set(
+	     test_data,
+	     0x5a,
+	     512 ) == NULL )
+	{
+		goto on_error;
+	}
+	result = libbfio_memory_range_initialize(
+	          &file_io_handle,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libbfio_memory_range_set(
+	          file_io_handle,
+	          test_data,
+	          512,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libbfio_pool_initialize(
+	          &file_io_pool,
+	          0,
+	          0,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_pool",
+	 file_io_pool );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libbfio_pool_append_handle(
+	          file_io_pool,
+	          &entry_index,
+	          file_io_handle,
+	          LIBBFIO_OPEN_READ,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	file_io_handle = NULL;
+
+	/* Test regular cases
+	 */
+	result = libvslvm_chunk_data_read_file_io_pool(
+	          chunk_data,
+	          file_io_pool,
+	          entry_index,
+	          0,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	VSLVM_TEST_ASSERT_EQUAL_UINT8(
+	 "chunk_data->data[ 0 ]",
+	 chunk_data->data[ 0 ],
+	 (uint8_t) 0x5a );
 
 	/* Test error cases
 	 */
@@ -418,8 +523,46 @@ int vslvm_test_chunk_data_read_file_io_pool(
 	libcerror_error_free(
 	 &error );
 
+	/* Test read past end of range
+	 */
+	result = libvslvm_chunk_data_read_file_io_pool(
+	          chunk_data,
+	          file_io_pool,
+	          entry_index,
+	          256,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	/* Clean up
 	 */
+	result = libbfio_pool_free(
+	          &file_io_pool,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "file_io_pool",
+	 file_io_pool );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	result = libvslvm_chunk_data_free(
 	          &chunk_data,
 	          &error );
@@ -444,6 +587,18 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
+	}
+	if( file_io_pool != NULL )
+	{
+		libbfio_pool_free(
+		 &file_io_pool,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
 	}
 	if( chunk_data != NULL )
 	{

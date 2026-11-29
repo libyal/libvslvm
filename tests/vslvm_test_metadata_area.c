@@ -20,19 +20,24 @@
  */
 
 #include <common.h>
+#include <byte_stream.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
 #include <stdlib.h>
 #endif
 
+#include "vslvm_test_libbfio.h"
 #include "vslvm_test_libcerror.h"
 #include "vslvm_test_libvslvm.h"
 #include "vslvm_test_macros.h"
 #include "vslvm_test_memory.h"
 #include "vslvm_test_unused.h"
 
+#include "../libvslvm/libvslvm_checksum.h"
+#include "../libvslvm/libvslvm_definitions.h"
 #include "../libvslvm/libvslvm_metadata_area.h"
 
 #if defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT )
@@ -270,6 +275,561 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libvslvm_metadata_area_read_data function
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_metadata_area_read_data(
+     void )
+{
+	uint8_t metadata_area_data[ 512 ];
+
+	libcerror_error_t *error                = NULL;
+	libvslvm_metadata_area_t *metadata_area = NULL;
+	uint32_t checksum                       = 0;
+	int result                              = 0;
+
+	/* Initialize test
+	 */
+	result = libvslvm_metadata_area_initialize(
+	          &metadata_area,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "metadata_area",
+	 metadata_area );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	if( memory_set(
+	     metadata_area_data,
+	     0,
+	     512 ) == NULL )
+	{
+		goto on_error;
+	}
+	if( memory_copy(
+	     &( metadata_area_data[ 4 ] ),
+	     "\x20LVM2\x20x[5A%r0N*>",
+	     16 ) == NULL )
+	{
+		goto on_error;
+	}
+	byte_stream_copy_from_uint32_little_endian(
+	 &( metadata_area_data[ 20 ] ),
+	 (uint32_t) 1 );
+
+	byte_stream_copy_from_uint64_little_endian(
+	 &( metadata_area_data[ 24 ] ),
+	 (uint64_t) 4096 );
+
+	byte_stream_copy_from_uint64_little_endian(
+	 &( metadata_area_data[ 32 ] ),
+	 (uint64_t) 1044480 );
+
+	/* First raw location descriptor (active)
+	 */
+	byte_stream_copy_from_uint64_little_endian(
+	 &( metadata_area_data[ 40 ] ),
+	 (uint64_t) 512 );
+
+	byte_stream_copy_from_uint64_little_endian(
+	 &( metadata_area_data[ 48 ] ),
+	 (uint64_t) 1024 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( metadata_area_data[ 56 ] ),
+	 (uint32_t) 0x12345678UL );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( metadata_area_data[ 60 ] ),
+	 (uint32_t) 0 );
+
+	/* Second raw location descriptor (ignored)
+	 */
+	byte_stream_copy_from_uint64_little_endian(
+	 &( metadata_area_data[ 64 ] ),
+	 (uint64_t) 1536 );
+
+	byte_stream_copy_from_uint64_little_endian(
+	 &( metadata_area_data[ 72 ] ),
+	 (uint64_t) 512 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( metadata_area_data[ 80 ] ),
+	 (uint32_t) 0 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( metadata_area_data[ 84 ] ),
+	 (uint32_t) LIBVSLVM_RAW_LOCATION_DESCRIPTOR_FLAG_IGNORE );
+
+	result = libvslvm_checksum_calculate_weak_crc32(
+	          &checksum,
+	          &( metadata_area_data[ 4 ] ),
+	          508,
+	          0xf597a6cfUL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 metadata_area_data,
+	 checksum );
+
+	/* Test regular cases
+	 */
+	result = libvslvm_metadata_area_read_data(
+	          metadata_area,
+	          metadata_area_data,
+	          512,
+	          4096,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvslvm_metadata_area_read_data(
+	          NULL,
+	          metadata_area_data,
+	          512,
+	          4096,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_metadata_area_read_data(
+	          metadata_area,
+	          NULL,
+	          512,
+	          4096,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_metadata_area_read_data(
+	          metadata_area,
+	          metadata_area_data,
+	          256,
+	          4096,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test checksum mismatch
+	 */
+	metadata_area_data[ 0 ] ^= 0xff;
+
+	result = libvslvm_metadata_area_read_data(
+	          metadata_area,
+	          metadata_area_data,
+	          512,
+	          4096,
+	          &error );
+
+	metadata_area_data[ 0 ] ^= 0xff;
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test invalid signature
+	 */
+	metadata_area_data[ 4 ] = 'X';
+
+	result = libvslvm_metadata_area_read_data(
+	          metadata_area,
+	          metadata_area_data,
+	          512,
+	          4096,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libvslvm_metadata_area_free(
+	          &metadata_area,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "metadata_area",
+	 metadata_area );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( metadata_area != NULL )
+	{
+		libvslvm_metadata_area_free(
+		 &metadata_area,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libvslvm_metadata_area_read_file_io_handle function
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_metadata_area_read_file_io_handle(
+     void )
+{
+	uint8_t metadata_area_data[ 512 ];
+
+	libbfio_handle_t *file_io_handle        = NULL;
+	libcerror_error_t *error                = NULL;
+	libvslvm_metadata_area_t *metadata_area = NULL;
+	uint32_t checksum                       = 0;
+	int result                              = 0;
+
+	/* Initialize test
+	 */
+	result = libvslvm_metadata_area_initialize(
+	          &metadata_area,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "metadata_area",
+	 metadata_area );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	if( memory_set(
+	     metadata_area_data,
+	     0,
+	     512 ) == NULL )
+	{
+		goto on_error;
+	}
+	if( memory_copy(
+	     &( metadata_area_data[ 4 ] ),
+	     "\x20LVM2\x20x[5A%r0N*>",
+	     16 ) == NULL )
+	{
+		goto on_error;
+	}
+	result = libvslvm_checksum_calculate_weak_crc32(
+	          &checksum,
+	          &( metadata_area_data[ 4 ] ),
+	          508,
+	          0xf597a6cfUL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 metadata_area_data,
+	 checksum );
+
+	result = libbfio_memory_range_initialize(
+	          &file_io_handle,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libbfio_memory_range_set(
+	          file_io_handle,
+	          metadata_area_data,
+	          512,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libbfio_handle_open(
+	          file_io_handle,
+	          LIBBFIO_OPEN_READ,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test regular cases
+	 */
+	result = libvslvm_metadata_area_read_file_io_handle(
+	          metadata_area,
+	          file_io_handle,
+	          0,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test error cases
+	 */
+	result = libvslvm_metadata_area_read_file_io_handle(
+	          NULL,
+	          file_io_handle,
+	          0,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_metadata_area_read_file_io_handle(
+	          metadata_area,
+	          NULL,
+	          0,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_metadata_area_read_file_io_handle(
+	          metadata_area,
+	          file_io_handle,
+	          256,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test invalid data in file IO handle
+	 */
+	metadata_area_data[ 4 ] = 'X';
+
+	result = libvslvm_metadata_area_read_file_io_handle(
+	          metadata_area,
+	          file_io_handle,
+	          0,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Clean up
+	 */
+	result = libbfio_handle_close(
+	          file_io_handle,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libbfio_handle_free(
+	          &file_io_handle,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "file_io_handle",
+	 file_io_handle );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libvslvm_metadata_area_free(
+	          &metadata_area,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "metadata_area",
+	 metadata_area );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( metadata_area != NULL )
+	{
+		libvslvm_metadata_area_free(
+		 &metadata_area,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT ) */
 
 /* The main program
@@ -297,7 +857,13 @@ int main(
 	 "libvslvm_metadata_area_free",
 	 vslvm_test_metadata_area_free );
 
-	/* TODO: add tests for libvslvm_metadata_area_read */
+	VSLVM_TEST_RUN(
+	 "libvslvm_metadata_area_read_data",
+	 vslvm_test_metadata_area_read_data );
+
+	VSLVM_TEST_RUN(
+	 "libvslvm_metadata_area_read_file_io_handle",
+	 vslvm_test_metadata_area_read_file_io_handle );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT ) */
 

@@ -26,8 +26,8 @@
 #include "libvslvm_libcdata.h"
 #include "libvslvm_libcerror.h"
 #include "libvslvm_segment.h"
-#include "libvslvm_types.h"
 #include "libvslvm_stripe.h"
+#include "libvslvm_types.h"
 
 /* Creates a segment
  * Make sure the value segment is referencing, is set to NULL
