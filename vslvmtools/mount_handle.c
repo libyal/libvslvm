@@ -219,7 +219,12 @@ int mount_handle_initialize(
 		 "%s: unable to clear mount handle.",
 		 function );
 
-		goto on_error;
+		memory_free(
+		 *mount_handle );
+
+		*mount_handle = NULL;
+
+		return( -1 );
 	}
 	if( mount_file_system_initialize(
 	     &( ( *mount_handle )->file_system ),
@@ -686,10 +691,11 @@ int mount_handle_open(
 
 		goto on_error;
 	}
-/* TODO determine if the first file is a metadata only file and change filenames accordingly
- */
+	/* TODO determine if the first file is a metadata only file and change filenames accordingly
+	 */
 
-/* TODO control maximum number of handles */
+	/* TODO control maximum number of handles
+	 */
 	if( libbfio_pool_initialize(
 	     &physical_volume_file_io_pool,
 	     0,

@@ -1252,7 +1252,8 @@ int libvslvm_physical_volume_get_metadata_area_descriptor(
 	return( 1 );
 }
 
-/* TODO move function into libvslvm_physical_volume_label.c */
+/* TODO move function into libvslvm_physical_volume_label.c
+ */
 
 /* Reads a physical volume label
  * Returns 1 if successful, 0 if not found or -1 on error

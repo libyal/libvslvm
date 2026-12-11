@@ -2,7 +2,7 @@ AC_PREREQ([2.71])
 
 AC_INIT(
   [libvslvm],
-  [20261228],
+  [20261231],
   [https://github.com/libyal/libvslvm/issues])
 
 AC_CONFIG_SRCDIR(

@@ -50,8 +50,8 @@ int vslvm_test_segment_initialize(
 	int result                      = 0;
 
 #if defined( HAVE_VSLVM_TEST_MEMORY )
-	int number_of_malloc_fail_tests = 1;
-	int number_of_memset_fail_tests = 1;
+	int number_of_malloc_fail_tests = 4;
+	int number_of_memset_fail_tests = 2;
 	int test_number                 = 0;
 #endif
 
@@ -262,6 +262,24 @@ int vslvm_test_segment_free(
 
 	libcerror_error_free(
 	 &error );
+
+#if defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT )
+	result = libvslvm_internal_segment_free(
+	          NULL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+#endif /* defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT ) */
 
 	return( 1 );
 
@@ -1269,6 +1287,44 @@ int vslvm_test_segment_get_and_append_stripe(
 
 	libcerror_error_free(
 	 &error );
+
+#if defined( HAVE_VSLVM_TEST_MEMORY )
+	result = libvslvm_stripe_initialize(
+	          &stripe,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	vslvm_test_realloc_attempts_before_fail = 0;
+
+	result = libvslvm_segment_append_stripe(
+	          segment,
+	          stripe,
+	          &error );
+
+	if( vslvm_test_realloc_attempts_before_fail != -1 )
+	{
+		vslvm_test_realloc_attempts_before_fail = -1;
+		stripe                                  = NULL;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		libcerror_error_free(
+		 &error );
+
+		libvslvm_internal_stripe_free(
+		 (libvslvm_internal_stripe_t **) &stripe,
+		 NULL );
+	}
+#endif /* defined( HAVE_VSLVM_TEST_MEMORY ) */
 
 	/* Clean up
 	 */

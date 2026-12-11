@@ -490,38 +490,38 @@ See section: <<segment_types,Segment types>>
 | Value | Description
 | cache |
 | cache-pool |
-| error | 
-| free | 
+| error |
+| free |
 | linear |
-| mirror | 
+| mirror |
 | raid0 |
 | raid0_meta |
-| raid1 | 
-| raid10 | 
+| raid1 |
+| raid10 |
 | raid10_near |
-| raid4 | 
-| raid5 | 
-| raid5_la | 
-| raid5_ls | 
+| raid4 |
+| raid5 |
+| raid5_la |
+| raid5_ls |
 | raid5_n |
-| raid5_ra | 
-| raid5_rs | 
-| raid6 | 
+| raid5_ra |
+| raid5_rs |
+| raid6 |
 | raid6_la_6 |
 | raid6_n_6 |
-| raid6_nc | 
-| raid6_nr | 
+| raid6_nc |
+| raid6_nr |
 | raid6_ra_6 |
 | raid6_rs_6 |
-| raid6_zr | 
-| snapshot | 
+| raid6_zr |
+| snapshot |
 | striped | Is striped
-| thin | 
-| thin-pool | 
+| thin |
+| thin-pool |
 | vdo |
 | vdo-pool |
 | writecache |
-| zero | 
+| zero |
 |===
 
 [NOTE]

@@ -1609,6 +1609,870 @@ on_error:
 	return( 0 );
 }
 
+/* Tests metadata parsing edge cases, malformed fields, parameter bounds,
+ * and memory fault injection
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_metadata_read_edge_cases(
+     void )
+{
+	/* Valid metadata exercising whitespace, trailing spaces, no-'=' lines,
+	 * empty values, unknown lines, and single-quoted / spaced stripes
+	 */
+	const char *rich_metadata =
+	    "  testvg {   \n"
+	    "\tno_equals_line_in_vg\n"
+	    "\tempty_val =\n"
+	    "\tid  =  \"123456-1234-1234-1234-1234-1234-123456\"\n"
+	    "\tseqno  =  2\n"
+	    "\tformat = \"lvm2\"\n"
+	    "\textent_size  =  128\n"
+	    "\tmax_lv = 0\n"
+	    "\tmax_pv = 0\n"
+	    "\tphysical_volumes {   \n"
+	    "\t\tunknown_pv_section_line   \n"
+	    "\t\tpv0 {   \n"
+	    "\t\t\tno_equals_line_in_pv\n"
+	    "\t\t\tempty_pv_val =\n"
+	    "\t\t\tid  =  \"abcdef-1234-5678-9012-3456-7890-123456\"\n"
+	    "\t\t\tdevice  =  \"/dev/loop0\"\n"
+	    "\t\t\tdev_size = 144\n"
+	    "\t\t\tpe_start = 16\n"
+	    "\t\t\tpe_count = 1\n"
+	    "\t\t}   \n"
+	    "\t}   \n"
+	    "\tlogical_volumes {   \n"
+	    "\t\tunknown_lv_section_line   \n"
+	    "\t\tlv0 {   \n"
+	    "\t\t\tno_equals_line_in_lv\n"
+	    "\t\t\tempty_lv_val =\n"
+	    "\t\t\tid  =  \"fedcba-4321-8765-2109-6543-0987-654321\"\n"
+	    "\t\t\tsegment_count = 1\n"
+	    "\t\t\tsegment1 {   \n"
+	    "\t\t\t\tno_equals_line_in_seg\n"
+	    "\t\t\t\tempty_seg_val =\n"
+	    "\t\t\t\tstart_extent  =  0\n"
+	    "\t\t\t\textent_count  =  1\n"
+	    "\t\t\t\ttype = \"striped\"\n"
+	    "\t\t\t\tstripe_count = 1\n"
+	    "\t\t\t\tstripes = [\n"
+	    "\t\t\t\t\tno_quote_stripe_line\n"
+	    "\t\t\t\t\t\"unterminated_stripe\n"
+	    "\t\t\t\t\t\"pv0\" ,\n"
+	    "\t\t\t\t\t'pv0'  ,  0   \n"
+	    "\t\t\t\t]   \n"
+	    "\t\t\t}   \n"
+	    "\t\t}   \n"
+	    "\t}   \n"
+	    "}   \n";
+
+	const char *bad_cases[ 17 ];
+	libcerror_error_t *error                            = NULL;
+	libvslvm_internal_volume_group_t *internal_vg       = NULL;
+	libvslvm_logical_volume_values_t *lv_values         = NULL;
+	libvslvm_metadata_t *metadata                       = NULL;
+	libvslvm_segment_t *segment                         = NULL;
+	libvslvm_volume_group_t *volume_group               = NULL;
+	size_t data_size                                    = 0;
+	uint32_t checksum                                   = 0;
+	int case_index                                      = 0;
+	int line_index                                      = 0;
+	int result                                          = 0;
+
+#if defined( HAVE_VSLVM_TEST_MEMORY )
+	int number_of_malloc_fail_tests                     = 45;
+	int test_number                                     = 0;
+#endif
+
+	bad_cases[ 0 ]  = "vg0 {\n\tseqno = abc\n}\n";
+	bad_cases[ 1 ]  = "vg0 {\n\textent_size = abc\n}\n";
+	bad_cases[ 2 ]  = "vg0 {\n\tid = \"short\"\n}\n";
+	bad_cases[ 3 ]  = "vg0 {\n\textent_size = 128\n\tphysical_volumes {\n\t\tpv0 {\n\t\t\tid = \"short\"\n\t\t}\n\t}\n}\n";
+	bad_cases[ 4 ]  = "vg0 {\n\textent_size = 128\n\tlogical_volumes {\n\t\tlv0 {\n\t\t\tsegment1 {\n\t\t\t\tstripes = invalid\n\t\t\t}\n\t\t}\n\t}\n}\n";
+	bad_cases[ 5 ]  = "vg0 {\n\textent_size = 128\n\tphysical_volumes {\n\t\tpv0 {\n\t\t\tdev_size = abc\n\t\t}\n\t}\n}\n";
+	bad_cases[ 6 ]  = "vg0 {\n\textent_size = 128\n\tlogical_volumes {\n\t\tlv0 {\n\t\t\tid = \"short\"\n\t\t}\n\t}\n}\n";
+	bad_cases[ 7 ]  = "vg0 {\n\textent_size = 128\n\tlogical_volumes {\n\t\tlv0 {\n\t\t\tsegment1 {\n\t\t\t\tstart_extent = abc\n\t\t\t}\n\t\t}\n\t}\n}\n";
+	bad_cases[ 8 ]  = "vg0 {\n\textent_size = 128\n\tlogical_volumes {\n\t\tlv0 {\n\t\t\tsegment1 {\n\t\t\t\textent_count = abc\n\t\t\t}\n\t\t}\n\t}\n}\n";
+	bad_cases[ 9 ]  = "vg0 {\n\textent_size = 128\n\tlogical_volumes {\n\t\tlv0 {\n\t\t\tsegment1 {\n\t\t\t\tstripes = [\n\t\t\t\t\t\"pv0\", abc\n\t\t\t\t]\n\t\t\t}\n\t\t}\n\t}\n}\n";
+	bad_cases[ 10 ] = "vg0 {\n\textent_size = 0\n\tlogical_volumes {\n\t\tlv0 {\n\t\t\tsegment1 {\n\t\t\t\tstart_extent = 0\n\t\t\t}\n\t\t}\n\t}\n}\n";
+	bad_cases[ 11 ] = "vg0 {\n\tseqno = 99999999999\n}\n";
+	bad_cases[ 12 ] = "vg0 {\n\textent_size = 18446744073709551615\n}\n";
+	bad_cases[ 13 ] = "vg0 {\n\textent_size = 128\n\tphysical_volumes {\n\t\tpv0 {\n\t\t\tdev_size = 18446744073709551615\n\t\t}\n\t}\n}\n";
+	bad_cases[ 14 ] = "vg0 {\n\textent_size = 128\n\tlogical_volumes {\n\t\tlv0 {\n\t\t\tsegment1 {\n\t\t\t\tstart_extent = 18446744073709551615\n\t\t\t}\n\t\t}\n\t}\n}\n";
+	bad_cases[ 15 ] = "vg0 {\n\textent_size = 128\n\tlogical_volumes {\n\t\tlv0 {\n\t\t\tsegment1 {\n\t\t\t\textent_count = 18446744073709551615\n\t\t\t}\n\t\t}\n\t}\n}\n";
+	bad_cases[ 16 ] = "vg0 {\n\textent_size = 128\n\tlogical_volumes {\n\t\tlv0 {\n\t\t\tsegment1 {\n\t\t\t\tstripes = [\n\t\t\t\t\t\"pv0\", 18446744073709551615\n\t\t\t\t]\n\t\t\t}\n\t\t}\n\t}\n}\n";
+
+	/* Test rich valid metadata
+	 */
+	result = libvslvm_metadata_initialize(
+	          &metadata,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	data_size = narrow_string_length(
+	             rich_metadata );
+
+	result = libvslvm_checksum_calculate_weak_crc32(
+	          &checksum,
+	          (const uint8_t *) rich_metadata,
+	          data_size,
+	          0xf597a6cfUL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_metadata_read_data(
+	          metadata,
+	          (const uint8_t *) rich_metadata,
+	          data_size,
+	          checksum,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_metadata_free(
+	          &metadata,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test malformed metadata snippets
+	 */
+	for( case_index = 0;
+	     case_index < 17;
+	     case_index++ )
+	{
+		result = libvslvm_metadata_initialize(
+		          &metadata,
+		          &error );
+
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		data_size = narrow_string_length(
+		             bad_cases[ case_index ] );
+
+		result = libvslvm_checksum_calculate_weak_crc32(
+		          &checksum,
+		          (const uint8_t *) bad_cases[ case_index ],
+		          data_size,
+		          0xf597a6cfUL,
+		          &error );
+
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libvslvm_metadata_read_data(
+		          metadata,
+		          (const uint8_t *) bad_cases[ case_index ],
+		          data_size,
+		          checksum,
+		          &error );
+
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		libcerror_error_free(
+		 &error );
+
+		result = libvslvm_metadata_free(
+		          &metadata,
+		          &error );
+
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+	/* Test parameter bounds on all internal read_* section functions
+	 */
+	result = libvslvm_metadata_initialize(
+	          &metadata,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_volume_group_initialize(
+	          &volume_group,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_logical_volume_values_initialize(
+	          &lv_values,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_segment_initialize(
+	          &segment,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test libvslvm_metadata_get_volume_group error cases
+	 */
+	result = libvslvm_metadata_get_volume_group(
+	          NULL,
+	          &volume_group,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_metadata_get_volume_group(
+	          metadata,
+	          NULL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test read_volume_group bounds
+	 */
+	line_index = 0;
+
+	result = libvslvm_metadata_read_volume_group(
+	          metadata,
+	          NULL,
+	          0,
+	          &line_index,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	line_index = 5;
+
+	result = libvslvm_metadata_read_volume_group(
+	          metadata,
+	          NULL,
+	          1,
+	          &line_index,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	line_index = 0;
+
+	result = libvslvm_metadata_read_volume_group(
+	          metadata,
+	          NULL,
+	          1,
+	          &line_index,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test read_physical_volumes / read_physical_volume / read_logical_volumes / read_logical_volume bounds
+	 */
+	line_index = 0;
+
+	result = libvslvm_metadata_read_physical_volumes(
+	          metadata,
+	          volume_group,
+	          NULL,
+	          0,
+	          &line_index,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	line_index = 5;
+
+	result = libvslvm_metadata_read_physical_volumes(
+	          metadata,
+	          volume_group,
+	          NULL,
+	          1,
+	          &line_index,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	line_index = 0;
+
+	result = libvslvm_metadata_read_physical_volumes(
+	          metadata,
+	          volume_group,
+	          NULL,
+	          1,
+	          &line_index,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_metadata_read_physical_volume(
+	          metadata,
+	          volume_group,
+	          NULL,
+	          0,
+	          &line_index,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	line_index = 5;
+
+	result = libvslvm_metadata_read_physical_volume(
+	          metadata,
+	          volume_group,
+	          NULL,
+	          1,
+	          &line_index,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	line_index = 0;
+
+	result = libvslvm_metadata_read_physical_volume(
+	          metadata,
+	          volume_group,
+	          NULL,
+	          1,
+	          &line_index,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_metadata_read_logical_volumes(
+	          metadata,
+	          volume_group,
+	          NULL,
+	          0,
+	          &line_index,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	line_index = 5;
+
+	result = libvslvm_metadata_read_logical_volumes(
+	          metadata,
+	          volume_group,
+	          NULL,
+	          1,
+	          &line_index,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	line_index = 0;
+
+	result = libvslvm_metadata_read_logical_volumes(
+	          metadata,
+	          volume_group,
+	          NULL,
+	          1,
+	          &line_index,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_metadata_read_logical_volume(
+	          metadata,
+	          volume_group,
+	          NULL,
+	          0,
+	          &line_index,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	line_index = 5;
+
+	result = libvslvm_metadata_read_logical_volume(
+	          metadata,
+	          volume_group,
+	          NULL,
+	          1,
+	          &line_index,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	line_index = 0;
+
+	result = libvslvm_metadata_read_logical_volume(
+	          metadata,
+	          volume_group,
+	          NULL,
+	          1,
+	          &line_index,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Attach volume_group to metadata so read_segment and read_stripes_list check past volume_group
+	 */
+	metadata->volume_group = volume_group;
+	internal_vg            = (libvslvm_internal_volume_group_t *) volume_group;
+
+	/* extent_size == 0 checks
+	 */
+	internal_vg->extent_size = 0;
+
+	result = libvslvm_metadata_read_segment(
+	          metadata,
+	          lv_values,
+	          NULL,
+	          1,
+	          &line_index,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_metadata_read_stripes_list(
+	          metadata,
+	          segment,
+	          NULL,
+	          1,
+	          &line_index,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* extent_size > 0 -> check NULL args and line_index bounds
+	 */
+	internal_vg->extent_size = 65536;
+
+	result = libvslvm_metadata_read_segment(
+	          metadata,
+	          NULL,
+	          NULL,
+	          1,
+	          &line_index,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_metadata_read_segment(
+	          metadata,
+	          lv_values,
+	          NULL,
+	          1,
+	          NULL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_metadata_read_segment(
+	          metadata,
+	          lv_values,
+	          NULL,
+	          0,
+	          &line_index,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	line_index = 5;
+
+	result = libvslvm_metadata_read_segment(
+	          metadata,
+	          lv_values,
+	          NULL,
+	          1,
+	          &line_index,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	line_index = 0;
+
+	result = libvslvm_metadata_read_segment(
+	          metadata,
+	          lv_values,
+	          NULL,
+	          1,
+	          &line_index,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_metadata_read_stripes_list(
+	          metadata,
+	          segment,
+	          NULL,
+	          1,
+	          NULL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_metadata_read_stripes_list(
+	          metadata,
+	          segment,
+	          NULL,
+	          0,
+	          &line_index,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	line_index = 5;
+
+	result = libvslvm_metadata_read_stripes_list(
+	          metadata,
+	          segment,
+	          NULL,
+	          1,
+	          &line_index,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	line_index = 0;
+
+	result = libvslvm_metadata_read_stripes_list(
+	          metadata,
+	          segment,
+	          NULL,
+	          2,
+	          &line_index,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	metadata->volume_group = NULL;
+
+	result = libvslvm_internal_segment_free(
+	          (libvslvm_internal_segment_t **) &segment,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_logical_volume_values_free(
+	          &lv_values,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_internal_volume_group_free(
+	          (libvslvm_internal_volume_group_t **) &volume_group,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_metadata_free(
+	          &metadata,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+#if defined( HAVE_VSLVM_TEST_MEMORY )
+	/* Test malloc failures across libvslvm_metadata_read_data
+	 */
+	data_size = narrow_string_length(
+	             rich_metadata );
+
+	result = libvslvm_checksum_calculate_weak_crc32(
+	          &checksum,
+	          (const uint8_t *) rich_metadata,
+	          data_size,
+	          0xf597a6cfUL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		result = libvslvm_metadata_initialize(
+		          &metadata,
+		          &error );
+
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		vslvm_test_malloc_attempts_before_fail = test_number;
+
+		result = libvslvm_metadata_read_data(
+		          metadata,
+		          (const uint8_t *) rich_metadata,
+		          data_size,
+		          checksum,
+		          &error );
+
+		if( vslvm_test_malloc_attempts_before_fail != -1 )
+		{
+			vslvm_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			VSLVM_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			libcerror_error_free(
+			 &error );
+		}
+		result = libvslvm_metadata_free(
+		          &metadata,
+		          &error );
+
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+	}
+#endif /* defined( HAVE_VSLVM_TEST_MEMORY ) */
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( segment != NULL )
+	{
+		libvslvm_internal_segment_free(
+		 (libvslvm_internal_segment_t **) &segment,
+		 NULL );
+	}
+	if( lv_values != NULL )
+	{
+		libvslvm_logical_volume_values_free(
+		 &lv_values,
+		 NULL );
+	}
+	if( metadata != NULL )
+	{
+		if( metadata->volume_group == volume_group )
+		{
+			metadata->volume_group = NULL;
+		}
+		libvslvm_metadata_free(
+		 &metadata,
+		 NULL );
+	}
+	if( volume_group != NULL )
+	{
+		libvslvm_internal_volume_group_free(
+		 (libvslvm_internal_volume_group_t **) &volume_group,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT ) */
 
 /* The main program
@@ -1647,6 +2511,10 @@ int main(
 	VSLVM_TEST_RUN(
 	 "libvslvm_metadata_read_sections_error_cases",
 	 vslvm_test_metadata_read_sections_error_cases );
+
+	VSLVM_TEST_RUN(
+	 "libvslvm_metadata_read_edge_cases",
+	 vslvm_test_metadata_read_edge_cases );
 
 	VSLVM_TEST_RUN(
 	 "libvslvm_metadata_get_volume_group",

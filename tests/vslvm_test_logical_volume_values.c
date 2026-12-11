@@ -51,8 +51,8 @@ int vslvm_test_logical_volume_values_initialize(
 	int result                                              = 0;
 
 #if defined( HAVE_VSLVM_TEST_MEMORY )
-	int number_of_malloc_fail_tests                         = 1;
-	int number_of_memset_fail_tests                         = 1;
+	int number_of_malloc_fail_tests                         = 4;
+	int number_of_memset_fail_tests                         = 2;
 	int test_number                                         = 0;
 #endif
 
@@ -939,6 +939,31 @@ int vslvm_test_logical_volume_values_get_and_set_name(
 	libcerror_error_free(
 	 &error );
 
+#if defined( HAVE_VSLVM_TEST_MEMORY )
+	vslvm_test_memcpy_attempts_before_fail = 0;
+
+	result = libvslvm_logical_volume_values_get_name(
+	          logical_volume_values,
+	          name,
+	          32,
+	          &error );
+
+	if( vslvm_test_memcpy_attempts_before_fail != -1 )
+	{
+		vslvm_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSLVM_TEST_MEMORY ) */
+
 	/* Clean up
 	 */
 	result = libvslvm_logical_volume_values_free(
@@ -1199,6 +1224,53 @@ int vslvm_test_logical_volume_values_get_and_set_identifier(
 	libcerror_error_free(
 	 &error );
 
+#if defined( HAVE_VSLVM_TEST_MEMORY )
+	vslvm_test_memcpy_attempts_before_fail = 0;
+
+	result = libvslvm_logical_volume_values_get_identifier(
+	          logical_volume_values,
+	          identifier,
+	          40,
+	          &error );
+
+	if( vslvm_test_memcpy_attempts_before_fail != -1 )
+	{
+		vslvm_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		libcerror_error_free(
+		 &error );
+	}
+	vslvm_test_memcpy_attempts_before_fail = 0;
+
+	result = libvslvm_logical_volume_values_set_identifier(
+	          logical_volume_values,
+	          "fedcba-4321-8765-2109-6543-0987-654321",
+	          39,
+	          &error );
+
+	if( vslvm_test_memcpy_attempts_before_fail != -1 )
+	{
+		vslvm_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSLVM_TEST_MEMORY ) */
+
 	/* Clean up
 	 */
 	result = libvslvm_logical_volume_values_free(
@@ -1450,6 +1522,44 @@ int vslvm_test_logical_volume_values_get_and_append_segment(
 
 	libcerror_error_free(
 	 &error );
+
+#if defined( HAVE_VSLVM_TEST_MEMORY )
+	result = libvslvm_segment_initialize(
+	          &segment,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	vslvm_test_realloc_attempts_before_fail = 0;
+
+	result = libvslvm_logical_volume_values_append_segment(
+	          logical_volume_values,
+	          segment,
+	          &error );
+
+	if( vslvm_test_realloc_attempts_before_fail != -1 )
+	{
+		vslvm_test_realloc_attempts_before_fail = -1;
+		segment                                 = NULL;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		libcerror_error_free(
+		 &error );
+
+		libvslvm_internal_segment_free(
+		 (libvslvm_internal_segment_t **) &segment,
+		 NULL );
+	}
+#endif /* defined( HAVE_VSLVM_TEST_MEMORY ) */
 
 	/* Clean up
 	 */

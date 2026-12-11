@@ -54,8 +54,8 @@ int vslvm_test_physical_volume_initialize(
 	int result                                  = 0;
 
 #if defined( HAVE_VSLVM_TEST_MEMORY )
-	int number_of_malloc_fail_tests             = 1;
-	int number_of_memset_fail_tests             = 1;
+	int number_of_malloc_fail_tests             = 6;
+	int number_of_memset_fail_tests             = 2;
 	int test_number                             = 0;
 #endif
 
@@ -2316,6 +2316,577 @@ on_error:
 	return( 0 );
 }
 
+/* Tests physical volume error paths and memory fault injection
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_physical_volume_error_and_memory_paths(
+     void )
+{
+	uint8_t label_data[ 512 ];
+
+#if defined( HAVE_VSLVM_TEST_MEMORY )
+	char string_buffer[ 64 ];
+#endif
+
+	libbfio_handle_t *file_io_handle                      = NULL;
+	libbfio_pool_t *file_io_pool                          = NULL;
+	libcerror_error_t *error                              = NULL;
+	libvslvm_data_area_descriptor_t *data_area_descriptor = NULL;
+	libvslvm_physical_volume_t *physical_volume           = NULL;
+	uint32_t checksum                                     = 0;
+	int entry_index                                       = 0;
+	int result                                            = 0;
+
+#if defined( HAVE_VSLVM_TEST_MEMORY )
+	int number_of_malloc_fail_tests                       = 10;
+	int test_number                                       = 0;
+#endif
+
+	/* Test libvslvm_internal_physical_volume_free error case
+	 */
+	result = libvslvm_internal_physical_volume_free(
+	          NULL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_physical_volume_initialize(
+	          &physical_volume,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test get_data_area_descriptor_by_offset error and not-found cases
+	 */
+	result = libvslvm_physical_volume_get_data_area_descriptor_by_offset(
+	          NULL,
+	          0,
+	          &data_area_descriptor,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_physical_volume_get_data_area_descriptor_by_offset(
+	          physical_volume,
+	          0,
+	          NULL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_physical_volume_get_data_area_descriptor_by_offset(
+	          physical_volume,
+	          4096,
+	          &data_area_descriptor,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	/* Test internal_physical_volume_read_label_data error cases
+	 */
+	result = libvslvm_internal_physical_volume_read_label_data(
+	          NULL,
+	          label_data,
+	          512,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Build valid PV label with 1 data area and 1 metadata area
+	 */
+	if( memory_set(
+	     label_data,
+	     0,
+	     512 ) == NULL )
+	{
+		goto on_error;
+	}
+	if( memory_copy(
+	     label_data,
+	     "LABELONE",
+	     8 ) == NULL )
+	{
+		goto on_error;
+	}
+	byte_stream_copy_from_uint64_little_endian(
+	 &( label_data[ 8 ] ),
+	 (uint64_t) 1 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( label_data[ 20 ] ),
+	 (uint32_t) 32 );
+
+	if( memory_copy(
+	     &( label_data[ 24 ] ),
+	     "LVM2 001",
+	     8 ) == NULL )
+	{
+		goto on_error;
+	}
+	if( memory_copy(
+	     &( label_data[ 32 ] ),
+	     "abcdef12345678901234567890123456",
+	     32 ) == NULL )
+	{
+		goto on_error;
+	}
+	byte_stream_copy_from_uint64_little_endian(
+	 &( label_data[ 64 ] ),
+	 (uint64_t) 65536 );
+
+	byte_stream_copy_from_uint64_little_endian(
+	 &( label_data[ 72 ] ),
+	 (uint64_t) 8192 );
+
+	byte_stream_copy_from_uint64_little_endian(
+	 &( label_data[ 104 ] ),
+	 (uint64_t) 4096 );
+
+	byte_stream_copy_from_uint64_little_endian(
+	 &( label_data[ 112 ] ),
+	 (uint64_t) 4096 );
+
+	result = libvslvm_checksum_calculate_weak_crc32(
+	          &checksum,
+	          &( label_data[ 20 ] ),
+	          512 - 20,
+	          0xf597a6cfUL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( label_data[ 16 ] ),
+	 checksum );
+
+#if defined( HAVE_VSLVM_TEST_MEMORY )
+	/* Test set_name / get_name / set_device_path / get_device_path / set_identifier / get_identifier memory failures
+	 */
+	vslvm_test_malloc_attempts_before_fail = 0;
+
+	result = libvslvm_physical_volume_set_name(
+	          physical_volume,
+	          "pv0",
+	          3,
+	          &error );
+
+	if( vslvm_test_malloc_attempts_before_fail != -1 )
+	{
+		vslvm_test_malloc_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		libcerror_error_free(
+		 &error );
+	}
+	vslvm_test_memcpy_attempts_before_fail = 0;
+
+	result = libvslvm_physical_volume_set_name(
+	          physical_volume,
+	          "pv0",
+	          3,
+	          &error );
+
+	if( vslvm_test_memcpy_attempts_before_fail != -1 )
+	{
+		vslvm_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		libcerror_error_free(
+		 &error );
+	}
+	result = libvslvm_physical_volume_set_name(
+	          physical_volume,
+	          "pv0",
+	          3,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	vslvm_test_memcpy_attempts_before_fail = 0;
+
+	result = libvslvm_physical_volume_get_name(
+	          physical_volume,
+	          string_buffer,
+	          64,
+	          &error );
+
+	if( vslvm_test_memcpy_attempts_before_fail != -1 )
+	{
+		vslvm_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		libcerror_error_free(
+		 &error );
+	}
+	vslvm_test_malloc_attempts_before_fail = 0;
+
+	result = libvslvm_physical_volume_set_device_path(
+	          physical_volume,
+	          "/dev/sda1",
+	          9,
+	          &error );
+
+	if( vslvm_test_malloc_attempts_before_fail != -1 )
+	{
+		vslvm_test_malloc_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		libcerror_error_free(
+		 &error );
+	}
+	vslvm_test_memcpy_attempts_before_fail = 0;
+
+	result = libvslvm_physical_volume_set_device_path(
+	          physical_volume,
+	          "/dev/sda1",
+	          9,
+	          &error );
+
+	if( vslvm_test_memcpy_attempts_before_fail != -1 )
+	{
+		vslvm_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		libcerror_error_free(
+		 &error );
+	}
+	result = libvslvm_physical_volume_set_device_path(
+	          physical_volume,
+	          "/dev/sda1",
+	          9,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	vslvm_test_memcpy_attempts_before_fail = 0;
+
+	result = libvslvm_physical_volume_get_device_path(
+	          physical_volume,
+	          string_buffer,
+	          64,
+	          &error );
+
+	if( vslvm_test_memcpy_attempts_before_fail != -1 )
+	{
+		vslvm_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		libcerror_error_free(
+		 &error );
+	}
+	vslvm_test_memcpy_attempts_before_fail = 0;
+
+	result = libvslvm_physical_volume_set_identifier(
+	          physical_volume,
+	          "abcdef-1234-5678-9012-3456-7890-123456",
+	          39,
+	          &error );
+
+	if( vslvm_test_memcpy_attempts_before_fail != -1 )
+	{
+		vslvm_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		libcerror_error_free(
+		 &error );
+	}
+	result = libvslvm_physical_volume_set_identifier(
+	          physical_volume,
+	          "abcdef-1234-5678-9012-3456-7890-123456",
+	          39,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	vslvm_test_memcpy_attempts_before_fail = 0;
+
+	result = libvslvm_physical_volume_get_identifier(
+	          physical_volume,
+	          string_buffer,
+	          64,
+	          &error );
+
+	if( vslvm_test_memcpy_attempts_before_fail != -1 )
+	{
+		vslvm_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Test internal_physical_volume_read_label_data with malloc failing
+	 */
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		result = libvslvm_internal_physical_volume_free(
+		          (libvslvm_internal_physical_volume_t **) &physical_volume,
+		          &error );
+
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libvslvm_physical_volume_initialize(
+		          &physical_volume,
+		          &error );
+
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		vslvm_test_malloc_attempts_before_fail = test_number;
+
+		result = libvslvm_internal_physical_volume_read_label_data(
+		          (libvslvm_internal_physical_volume_t *) physical_volume,
+		          label_data,
+		          512,
+		          &error );
+
+		if( vslvm_test_malloc_attempts_before_fail != -1 )
+		{
+			vslvm_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			VSLVM_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#endif /* defined( HAVE_VSLVM_TEST_MEMORY ) */
+
+	/* Test libvslvm_physical_volume_read_element_data error cases
+	 */
+	result = libbfio_pool_initialize(
+	          &file_io_pool,
+	          0,
+	          0,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_memory_range_initialize(
+	          &file_io_handle,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_memory_range_set(
+	          file_io_handle,
+	          label_data,
+	          512,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libbfio_pool_append_handle(
+	          file_io_pool,
+	          &entry_index,
+	          file_io_handle,
+	          LIBBFIO_OPEN_READ,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	file_io_handle = NULL;
+
+	result = libvslvm_physical_volume_read_element_data(
+	          NULL,
+	          NULL,
+	          NULL,
+	          NULL,
+	          0,
+	          0,
+	          512,
+	          0,
+	          0,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_physical_volume_read_element_data(
+	          NULL,
+	          file_io_pool,
+	          NULL,
+	          NULL,
+	          5,
+	          0,
+	          512,
+	          0,
+	          0,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libbfio_pool_free(
+	          &file_io_pool,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libvslvm_internal_physical_volume_free(
+	          (libvslvm_internal_physical_volume_t **) &physical_volume,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( file_io_pool != NULL )
+	{
+		libbfio_pool_free(
+		 &file_io_pool,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( physical_volume != NULL )
+	{
+		libvslvm_internal_physical_volume_free(
+		 (libvslvm_internal_physical_volume_t **) &physical_volume,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT ) */
 
 /* The main program
@@ -2386,6 +2957,10 @@ int main(
 	VSLVM_TEST_RUN(
 	 "libvslvm_physical_volume_read_label_and_descriptors",
 	 vslvm_test_physical_volume_read_label_and_descriptors );
+
+	VSLVM_TEST_RUN(
+	 "libvslvm_physical_volume_error_and_memory_paths",
+	 vslvm_test_physical_volume_error_and_memory_paths );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT ) */
 

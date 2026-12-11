@@ -72,9 +72,11 @@ PyObject *pyvslvm_volume_group_get_identifier(
            pyvslvm_volume_group_t *pyvslvm_volume_group,
            PyObject *arguments );
 
-/* TODO add get sequence number */
+/* TODO add get sequence number
+ */
 
-/* TODO add get extent_size */
+/* TODO add get extent_size
+ */
 
 PyObject *pyvslvm_volume_group_get_number_of_physical_volumes(
            pyvslvm_volume_group_t *pyvslvm_volume_group,
@@ -114,5 +116,5 @@ PyObject *pyvslvm_volume_group_get_logical_volumes(
 }
 #endif
 
-#endif
+#endif /* !defined( _PYVSLVM_VOLUME_GROUP_H ) */
 

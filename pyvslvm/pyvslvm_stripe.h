@@ -67,5 +67,5 @@ void pyvslvm_stripe_free(
 }
 #endif
 
-#endif
+#endif /* !defined( _PYVSLVM_STRIPE_H ) */
 

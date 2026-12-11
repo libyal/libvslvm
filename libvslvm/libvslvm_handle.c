@@ -655,7 +655,7 @@ on_error:
 	{
 		libbfio_handle_close(
 		 file_io_handle,
-		 error );
+		 NULL );
 	}
 	return( -1 );
 }
@@ -1533,7 +1533,7 @@ on_error:
 	{
 		libbfio_handle_close(
 		 file_io_handle,
-		 error );
+		 NULL );
 	}
 	return( -1 );
 }
@@ -1714,7 +1714,8 @@ int libvslvm_internal_handle_open_read_data_area_table(
 			return( -1 );
 		}
 	}
-/* TODO build data area table */
+	/* TODO build data area table
+	 */
 	return( 1 );
 }
 
@@ -1773,7 +1774,8 @@ int libvslvm_handle_close(
 			}
 		}
 	}
-#endif
+#endif /* defined( HAVE_DEBUG_OUTPUT ) */
+
 	if( internal_handle->file_io_handle_opened_in_library != 0 )
 	{
 		if( libbfio_handle_close(
@@ -2036,7 +2038,8 @@ int libvslvm_internal_handle_open_read(
 
 		goto on_error;
 	}
-/* TODO add support for more than one metadata area descriptors */
+	/* TODO add support for more than one metadata area descriptors
+	 */
 	if( number_of_data_area_descriptors != 1 )
 	{
 		libcerror_error_set(
@@ -2123,7 +2126,8 @@ int libvslvm_internal_handle_open_read(
 
 		goto on_error;
 	}
-/* TODO add support for more than one raw location descriptors */
+	/* TODO add support for more than one raw location descriptors
+	 */
 	if( number_of_raw_location_descriptors != 1 )
 	{
 		libcerror_error_set(

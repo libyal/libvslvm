@@ -70,7 +70,7 @@ int libvslvm_data_area_descriptor_initialize(
 		 "%s: unable to create data area descriptor.",
 		 function );
 
-		goto on_error;
+		return( -1 );
 	}
 	if( memory_set(
 	     *data_area_descriptor,
@@ -84,19 +84,14 @@ int libvslvm_data_area_descriptor_initialize(
 		 "%s: unable to clear data area descriptor.",
 		 function );
 
-		goto on_error;
-	}
-	return( 1 );
-
-on_error:
-	if( *data_area_descriptor != NULL )
-	{
 		memory_free(
 		 *data_area_descriptor );
 
 		*data_area_descriptor = NULL;
+
+		return( -1 );
 	}
-	return( -1 );
+	return( 1 );
 }
 
 /* Frees a data area descriptor

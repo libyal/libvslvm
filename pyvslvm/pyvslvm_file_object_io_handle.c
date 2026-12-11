@@ -86,7 +86,7 @@ int pyvslvm_file_object_io_handle_initialize(
 		 "%s: unable to create file object IO handle.",
 		 function );
 
-		goto on_error;
+		return( -1 );
 	}
 	if( memory_set(
 	     *file_object_io_handle,
@@ -100,7 +100,12 @@ int pyvslvm_file_object_io_handle_initialize(
 		 "%s: unable to clear file object IO handle.",
 		 function );
 
-		goto on_error;
+		PyMem_Free(
+		 *file_object_io_handle );
+
+		*file_object_io_handle = NULL;
+
+		return( -1 );
 	}
 	( *file_object_io_handle )->file_object = file_object;
 
@@ -108,16 +113,6 @@ int pyvslvm_file_object_io_handle_initialize(
 	 ( *file_object_io_handle )->file_object );
 
 	return( 1 );
-
-on_error:
-	if( *file_object_io_handle != NULL )
-	{
-		PyMem_Free(
-		 *file_object_io_handle );
-
-		*file_object_io_handle = NULL;
-	}
-	return( -1 );
 }
 
 /* Initializes the file object IO handle

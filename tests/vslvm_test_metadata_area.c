@@ -53,8 +53,8 @@ int vslvm_test_metadata_area_initialize(
 	int result                              = 0;
 
 #if defined( HAVE_VSLVM_TEST_MEMORY )
-	int number_of_malloc_fail_tests         = 1;
-	int number_of_memset_fail_tests         = 1;
+	int number_of_malloc_fail_tests         = 4;
+	int number_of_memset_fail_tests         = 2;
 	int test_number                         = 0;
 #endif
 
@@ -288,6 +288,11 @@ int vslvm_test_metadata_area_read_data(
 	uint32_t checksum                       = 0;
 	int result                              = 0;
 
+#if defined( HAVE_VSLVM_TEST_MEMORY )
+	int number_of_malloc_fail_tests         = 8;
+	int test_number                         = 0;
+#endif
+
 	/* Initialize test
 	 */
 	result = libvslvm_metadata_area_initialize(
@@ -502,6 +507,8 @@ int vslvm_test_metadata_area_read_data(
 	          4096,
 	          &error );
 
+	metadata_area_data[ 4 ] = 0x20;
+
 	VSLVM_TEST_ASSERT_EQUAL_INT(
 	 "result",
 	 result,
@@ -513,6 +520,61 @@ int vslvm_test_metadata_area_read_data(
 
 	libcerror_error_free(
 	 &error );
+
+#if defined( HAVE_VSLVM_TEST_MEMORY )
+	/* Test malloc failures during libvslvm_metadata_area_read_data
+	 */
+	byte_stream_copy_from_uint32_little_endian(
+	 metadata_area_data,
+	 checksum );
+
+	for( test_number = 0;
+	     test_number < number_of_malloc_fail_tests;
+	     test_number++ )
+	{
+		result = libvslvm_metadata_area_free(
+		          &metadata_area,
+		          &error );
+
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = libvslvm_metadata_area_initialize(
+		          &metadata_area,
+		          &error );
+
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		vslvm_test_malloc_attempts_before_fail = test_number;
+
+		result = libvslvm_metadata_area_read_data(
+		          metadata_area,
+		          metadata_area_data,
+		          512,
+		          4096,
+		          &error );
+
+		if( vslvm_test_malloc_attempts_before_fail != -1 )
+		{
+			vslvm_test_malloc_attempts_before_fail = -1;
+		}
+		else
+		{
+			VSLVM_TEST_ASSERT_EQUAL_INT(
+			 "result",
+			 result,
+			 -1 );
+
+			libcerror_error_free(
+			 &error );
+		}
+	}
+#endif /* defined( HAVE_VSLVM_TEST_MEMORY ) */
 
 	/* Clean up
 	 */

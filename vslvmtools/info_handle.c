@@ -505,7 +505,8 @@ int info_handle_open_input(
 
 		goto on_error;
 	}
-/* TODO control maximum number of open handles */
+	/* TODO control maximum number of open handles
+	 */
 	if( libbfio_pool_initialize(
 	     &( info_handle->physical_volume_file_io_pool ),
 	     0,

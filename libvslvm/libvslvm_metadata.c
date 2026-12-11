@@ -85,7 +85,7 @@ int libvslvm_metadata_initialize(
 		 "%s: unable to create metadata.",
 		 function );
 
-		goto on_error;
+		return( -1 );
 	}
 	if( memory_set(
 	     *metadata,
@@ -107,16 +107,6 @@ int libvslvm_metadata_initialize(
 		return( -1 );
 	}
 	return( 1 );
-
-on_error:
-	if( *metadata != NULL )
-	{
-		memory_free(
-		 *metadata );
-
-		*metadata = NULL;
-	}
-	return( -1 );
 }
 
 /* Frees a metadata
@@ -945,7 +935,8 @@ int libvslvm_metadata_read_volume_group(
 					 value );
 				}
 #endif
-/* TODO */
+				/* TODO
+				 */
 			}
 			else if( narrow_string_compare(
 			          value_identifier,
@@ -1008,7 +999,8 @@ int libvslvm_metadata_read_volume_group(
 					 value );
 				}
 #endif
-/* TODO */
+				/* TODO
+				 */
 			}
 			else if( narrow_string_compare(
 			          value_identifier,
@@ -1024,7 +1016,8 @@ int libvslvm_metadata_read_volume_group(
 					 value );
 				}
 #endif
-/* TODO */
+				/* TODO
+				 */
 			}
 			else if( narrow_string_compare(
 			          value_identifier,
@@ -1040,7 +1033,8 @@ int libvslvm_metadata_read_volume_group(
 					 value );
 				}
 #endif
-/* TODO */
+				/* TODO
+				 */
 			}
 		}
 		else if( value_identifier_length == 11 )
@@ -1108,7 +1102,8 @@ int libvslvm_metadata_read_volume_group(
 					 value );
 				}
 #endif
-/* TODO */
+				/* TODO
+				 */
 			}
 		}
 #if defined( HAVE_DEBUG_OUTPUT )
@@ -1401,7 +1396,8 @@ int libvslvm_metadata_read_physical_volumes(
 		}
 		else
 		{
-/* TODO debug print other lines ? */
+			/* TODO debug print other lines ?
+			 */
 			*line_index += 1;
 		}
 	}
@@ -1861,7 +1857,8 @@ int libvslvm_metadata_read_physical_volume(
 					 value );
 				}
 #endif
-/* TODO */
+				/* TODO
+				 */
 			}
 		}
 		else if( value_identifier_length == 6 )
@@ -1910,7 +1907,8 @@ int libvslvm_metadata_read_physical_volume(
 					 value );
 				}
 #endif
-/* TODO */
+				/* TODO
+				 */
 			}
 
 		}
@@ -1976,7 +1974,8 @@ int libvslvm_metadata_read_physical_volume(
 					 value );
 				}
 #endif
-/* TODO */
+				/* TODO
+				 */
 			}
 			else if( narrow_string_compare(
 			          value_identifier,
@@ -1992,7 +1991,8 @@ int libvslvm_metadata_read_physical_volume(
 					 value );
 				}
 #endif
-/* TODO */
+				/* TODO
+				 */
 			}
 		}
 #if defined( HAVE_DEBUG_OUTPUT )
@@ -2294,7 +2294,8 @@ int libvslvm_metadata_read_logical_volumes(
 		}
 		else
 		{
-/* TODO debug print other lines ? */
+			/* TODO debug print other lines ?
+			 */
 			*line_index += 1;
 		}
 	}
@@ -2783,7 +2784,8 @@ int libvslvm_metadata_read_logical_volume(
 					 value );
 				}
 #endif
-/* TODO */
+				/* TODO
+				 */
 			}
 		}
 		else if( value_identifier_length == 6 )
@@ -2802,7 +2804,8 @@ int libvslvm_metadata_read_logical_volume(
 					 value );
 				}
 #endif
-/* TODO */
+				/* TODO
+				 */
 			}
 
 		}
@@ -2822,7 +2825,8 @@ int libvslvm_metadata_read_logical_volume(
 					 value );
 				}
 #endif
-/* TODO */
+				/* TODO
+				 */
 			}
 
 		}
@@ -3328,7 +3332,8 @@ int libvslvm_metadata_read_segment(
 					 value );
 				}
 #endif
-/* TODO */
+				/* TODO
+				 */
 			}
 		}
 		else if( value_identifier_length == 7 )
@@ -3365,7 +3370,8 @@ int libvslvm_metadata_read_segment(
 
 					goto on_error;
 				}
-/* TODO validate number of stripes */
+				/* TODO validate number of stripes
+				 */
 			}
 		}
 		else if( value_identifier_length == 12 )
@@ -3476,7 +3482,8 @@ int libvslvm_metadata_read_segment(
 					 value );
 				}
 #endif
-/* TODO */
+				/* TODO
+				 */
 			}
 		}
 #if defined( HAVE_DEBUG_OUTPUT )

@@ -448,7 +448,7 @@ PyObject *pyvslvm_handle_open(
 	if( result == -1 )
 	{
 		pyvslvm_error_fetch_and_raise(
-	         PyExc_RuntimeError,
+		 PyExc_RuntimeError,
 		 "%s: unable to determine if string object is of type unicode.",
 		 function );
 
@@ -471,7 +471,7 @@ PyObject *pyvslvm_handle_open(
 
 		result = libvslvm_handle_open_wide(
 		          pyvslvm_handle->handle,
-	                  filename_wide,
+		          filename_wide,
 		          LIBVSLVM_OPEN_READ,
 		          &error );
 
@@ -496,16 +496,16 @@ PyObject *pyvslvm_handle_open(
 		}
 #if PY_MAJOR_VERSION >= 3
 		filename_narrow = PyBytes_AsString(
-				   utf8_string_object );
+		                   utf8_string_object );
 #else
 		filename_narrow = PyString_AsString(
-				   utf8_string_object );
+		                   utf8_string_object );
 #endif
 		Py_BEGIN_ALLOW_THREADS
 
 		result = libvslvm_handle_open(
 		          pyvslvm_handle->handle,
-	                  filename_narrow,
+		          filename_narrow,
 		          LIBVSLVM_OPEN_READ,
 		          &error );
 
@@ -513,7 +513,8 @@ PyObject *pyvslvm_handle_open(
 
 		Py_DecRef(
 		 utf8_string_object );
-#endif
+#endif /* defined( HAVE_WIDE_SYSTEM_CHARACTER ) */
+
 		if( result != 1 )
 		{
 			pyvslvm_error_raise(
@@ -536,17 +537,17 @@ PyObject *pyvslvm_handle_open(
 
 #if PY_MAJOR_VERSION >= 3
 	result = PyObject_IsInstance(
-		  string_object,
-		  (PyObject *) &PyBytes_Type );
+	          string_object,
+	          (PyObject *) &PyBytes_Type );
 #else
 	result = PyObject_IsInstance(
-		  string_object,
-		  (PyObject *) &PyString_Type );
+	          string_object,
+	          (PyObject *) &PyString_Type );
 #endif
 	if( result == -1 )
 	{
 		pyvslvm_error_fetch_and_raise(
-	         PyExc_RuntimeError,
+		 PyExc_RuntimeError,
 		 "%s: unable to determine if string object is of type string.",
 		 function );
 
@@ -558,16 +559,16 @@ PyObject *pyvslvm_handle_open(
 
 #if PY_MAJOR_VERSION >= 3
 		filename_narrow = PyBytes_AsString(
-				   string_object );
+		                   string_object );
 #else
 		filename_narrow = PyString_AsString(
-				   string_object );
+		                   string_object );
 #endif
 		Py_BEGIN_ALLOW_THREADS
 
 		result = libvslvm_handle_open(
 		          pyvslvm_handle->handle,
-	                  filename_narrow,
+		          filename_narrow,
 		          LIBVSLVM_OPEN_READ,
 		          &error );
 
@@ -786,10 +787,10 @@ PyObject *pyvslvm_handle_open_physical_volume_files(
 	}
 	if( PyArg_ParseTupleAndKeywords(
 	     arguments,
-	      keywords,
-	      "O",
-	      keyword_list,
-	      &sequence_object ) == 0 )
+	     keywords,
+	     "O",
+	     keyword_list,
+	     &sequence_object ) == 0 )
 	{
 		return( NULL );
 	}
@@ -876,8 +877,8 @@ PyObject *pyvslvm_handle_open_physical_volume_files(
 		PyErr_Clear();
 
 		result = PyObject_IsInstance(
-			  string_object,
-			  (PyObject *) &PyUnicode_Type );
+		          string_object,
+		          (PyObject *) &PyUnicode_Type );
 
 		if( result == -1 )
 		{
@@ -895,12 +896,12 @@ PyObject *pyvslvm_handle_open_physical_volume_files(
 
 #if PY_MAJOR_VERSION >= 3
 			result = PyObject_IsInstance(
-				  string_object,
-				  (PyObject *) &PyBytes_Type );
+			          string_object,
+			          (PyObject *) &PyBytes_Type );
 #else
 			result = PyObject_IsInstance(
-				  string_object,
-				  (PyObject *) &PyString_Type );
+			          string_object,
+			          (PyObject *) &PyString_Type );
 #endif
 			if( result == -1 )
 			{
@@ -963,10 +964,10 @@ PyObject *pyvslvm_handle_open_physical_volume_files(
 			                      string_object );
 #endif
 			filename_string_object = PyUnicode_Decode(
-						  narrow_string,
-						  narrow_string_size,
-						  PyUnicode_GetDefaultEncoding(),
-						  NULL );
+			                          narrow_string,
+			                          narrow_string_size,
+			                          PyUnicode_GetDefaultEncoding(),
+			                          NULL );
 
 			if( filename_string_object == NULL )
 			{
@@ -1015,7 +1016,7 @@ PyObject *pyvslvm_handle_open_physical_volume_files(
 #endif
 		filename_length = narrow_string_length(
 		                   filename );
-#endif
+#endif /* defined( HAVE_WIDE_SYSTEM_CHARACTER ) */
 
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
 		filenames[ filename_index ] = (wchar_t *) PyMem_Malloc(
@@ -1081,7 +1082,8 @@ PyObject *pyvslvm_handle_open_physical_volume_files(
 
 			utf8_string_object = NULL;
 		}
-#endif
+#endif /* defined( HAVE_WIDE_SYSTEM_CHARACTER ) */
+
 		/* The string object was reference by PySequence_GetItem
 		 */
 		Py_DecRef(
@@ -1156,7 +1158,9 @@ on_error:
 	}
 	if( filenames != NULL )
 	{
-		for( ; filename_index > 0; filename_index-- )
+		for( ;
+		     filename_index > 0;
+		     filename_index-- )
 		{
 			PyMem_Free(
 			 filenames[ filename_index - 1 ] );

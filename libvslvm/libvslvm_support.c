@@ -411,7 +411,7 @@ int libvslvm_check_volume_signature_file_io_handle(
 		{
 			libbfio_handle_close(
 			 file_io_handle,
-			 error );
+			 NULL );
 		}
 		return( -1 );
 	}

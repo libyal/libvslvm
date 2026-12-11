@@ -8,7 +8,7 @@ TODO
   - complete volume group object methods
 * finish:
   - libvslvm_internal_logical_volume_read_buffer_from_file_io_handle
-  - make sure to set the right offset in internal_logical_volume->chunks_vector 
+  - make sure to set the right offset in internal_logical_volume->chunks_vector
 
 Library:
 * add support to specify metadata in external configuration file

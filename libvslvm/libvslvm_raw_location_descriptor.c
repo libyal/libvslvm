@@ -70,7 +70,7 @@ int libvslvm_raw_location_descriptor_initialize(
 		 "%s: unable to create raw location descriptor.",
 		 function );
 
-		goto on_error;
+		return( -1 );
 	}
 	if( memory_set(
 	     *raw_location_descriptor,
@@ -84,19 +84,14 @@ int libvslvm_raw_location_descriptor_initialize(
 		 "%s: unable to clear raw location descriptor.",
 		 function );
 
-		goto on_error;
-	}
-	return( 1 );
-
-on_error:
-	if( *raw_location_descriptor != NULL )
-	{
 		memory_free(
 		 *raw_location_descriptor );
 
 		*raw_location_descriptor = NULL;
+
+		return( -1 );
 	}
-	return( -1 );
+	return( 1 );
 }
 
 /* Frees a raw location descriptor

@@ -83,5 +83,5 @@ PyObject *pyvslvm_physical_volume_get_size(
 }
 #endif
 
-#endif
+#endif /* !defined( _PYVSLVM_PHYSICAL_VOLUME_H ) */
 

@@ -713,7 +713,7 @@ PyObject *pyvslvm_logical_volume_seek_offset(
 
 	Py_END_ALLOW_THREADS
 
- 	if( offset == -1 )
+	if( offset == -1 )
 	{
 		pyvslvm_error_raise(
 		 error,
@@ -906,10 +906,10 @@ PyObject *pyvslvm_logical_volume_get_name(
 	Py_BEGIN_ALLOW_THREADS
 
 	result = libvslvm_logical_volume_get_name(
-		  pyvslvm_logical_volume->logical_volume,
-		  name,
-		  name_size,
-		  &error );
+	          pyvslvm_logical_volume->logical_volume,
+	          name,
+	          name_size,
+	          &error );
 
 	Py_END_ALLOW_THREADS
 
@@ -931,9 +931,9 @@ PyObject *pyvslvm_logical_volume_get_name(
 	 * of the string
 	 */
 	string_object = PyUnicode_DecodeUTF8(
-			 name,
-			 (Py_ssize_t) name_size - 1,
-			 NULL );
+	                 name,
+	                 (Py_ssize_t) name_size - 1,
+	                 NULL );
 
 	PyMem_Free(
 	 name );
@@ -1019,10 +1019,10 @@ PyObject *pyvslvm_logical_volume_get_identifier(
 	Py_BEGIN_ALLOW_THREADS
 
 	result = libvslvm_logical_volume_get_identifier(
-		  pyvslvm_logical_volume->logical_volume,
-		  identifier,
-		  identifier_size,
-		  &error );
+	          pyvslvm_logical_volume->logical_volume,
+	          identifier,
+	          identifier_size,
+	          &error );
 
 	Py_END_ALLOW_THREADS
 
@@ -1044,9 +1044,9 @@ PyObject *pyvslvm_logical_volume_get_identifier(
 	 * of the string
 	 */
 	string_object = PyUnicode_DecodeUTF8(
-			 identifier,
-			 (Py_ssize_t) identifier_size - 1,
-			 NULL );
+	                 identifier,
+	                 (Py_ssize_t) identifier_size - 1,
+	                 NULL );
 
 	PyMem_Free(
 	 identifier );

@@ -50,7 +50,7 @@ int vslvm_test_chunk_data_initialize(
 	int result                        = 0;
 
 #if defined( HAVE_VSLVM_TEST_MEMORY )
-	int number_of_malloc_fail_tests   = 1;
+	int number_of_malloc_fail_tests   = 2;
 	int number_of_memset_fail_tests   = 1;
 	int test_number                   = 0;
 #endif
@@ -323,6 +323,7 @@ int vslvm_test_chunk_data_read_file_io_pool(
 	libbfio_pool_t *file_io_pool      = NULL;
 	libcerror_error_t *error          = NULL;
 	libvslvm_chunk_data_t *chunk_data = NULL;
+	uint8_t *saved_data               = NULL;
 	int entry_index                   = 0;
 	int result                        = 0;
 
@@ -531,6 +532,33 @@ int vslvm_test_chunk_data_read_file_io_pool(
 	          entry_index,
 	          256,
 	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test read error when chunk_data->data is NULL
+	 */
+	saved_data       = chunk_data->data;
+	chunk_data->data = NULL;
+
+	result = libvslvm_chunk_data_read_file_io_pool(
+	          chunk_data,
+	          file_io_pool,
+	          0,
+	          0,
+	          &error );
+
+	chunk_data->data = saved_data;
+	saved_data       = NULL;
 
 	VSLVM_TEST_ASSERT_EQUAL_INT(
 	 "result",

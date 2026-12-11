@@ -54,8 +54,8 @@ int vslvm_test_volume_group_initialize(
 	int result                            = 0;
 
 #if defined( HAVE_VSLVM_TEST_MEMORY )
-	int number_of_malloc_fail_tests       = 1;
-	int number_of_memset_fail_tests       = 1;
+	int number_of_malloc_fail_tests       = 6;
+	int number_of_memset_fail_tests       = 2;
 	int test_number                       = 0;
 #endif
 
@@ -1942,6 +1942,403 @@ on_error:
 	return( 0 );
 }
 
+/* Tests volume group error paths and memory fault injection
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_volume_group_error_and_memory_paths(
+     void )
+{
+#if defined( HAVE_VSLVM_TEST_MEMORY )
+	char string_buffer[ 64 ];
+#endif
+
+	libcerror_error_t *error                    = NULL;
+	libvslvm_logical_volume_t *logical_volume   = NULL;
+	libvslvm_logical_volume_values_t *lv_values = NULL;
+	libvslvm_physical_volume_t *physical_volume = NULL;
+	libvslvm_volume_group_t *volume_group       = NULL;
+	int result                                  = 0;
+
+	/* Test libvslvm_internal_volume_group_free error case
+	 */
+	result = libvslvm_internal_volume_group_free(
+	          NULL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test libvslvm_volume_group_set_io_values error case
+	 */
+	result = libvslvm_volume_group_set_io_values(
+	          NULL,
+	          NULL,
+	          NULL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libvslvm_volume_group_initialize(
+	          &volume_group,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test get_physical_volume_by_name error cases
+	 */
+	result = libvslvm_volume_group_get_physical_volume_by_name(
+	          NULL,
+	          "pv0",
+	          3,
+	          &physical_volume,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	physical_volume = (libvslvm_physical_volume_t *) 0x12345678UL;
+
+	result = libvslvm_volume_group_get_physical_volume_by_name(
+	          volume_group,
+	          "pv0",
+	          3,
+	          &physical_volume,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	physical_volume = NULL;
+
+	result = libvslvm_volume_group_get_physical_volume_by_name(
+	          volume_group,
+	          "pv0",
+	          3,
+	          NULL,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+#if defined( HAVE_VSLVM_TEST_MEMORY )
+	/* Test memcpy failure in set_name / get_name / set_identifier / get_identifier
+	 */
+	vslvm_test_memcpy_attempts_before_fail = 0;
+
+	result = libvslvm_internal_volume_group_set_name(
+	          (libvslvm_internal_volume_group_t *) volume_group,
+	          "testvg",
+	          6,
+	          &error );
+
+	if( vslvm_test_memcpy_attempts_before_fail != -1 )
+	{
+		vslvm_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		libcerror_error_free(
+		 &error );
+	}
+	result = libvslvm_internal_volume_group_set_name(
+	          (libvslvm_internal_volume_group_t *) volume_group,
+	          "testvg",
+	          6,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	vslvm_test_memcpy_attempts_before_fail = 0;
+
+	result = libvslvm_volume_group_get_name(
+	          volume_group,
+	          string_buffer,
+	          64,
+	          &error );
+
+	if( vslvm_test_memcpy_attempts_before_fail != -1 )
+	{
+		vslvm_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		libcerror_error_free(
+		 &error );
+	}
+	vslvm_test_memcpy_attempts_before_fail = 0;
+
+	result = libvslvm_volume_group_set_identifier(
+	          volume_group,
+	          "123456-1234-1234-1234-1234-1234-123456",
+	          39,
+	          &error );
+
+	if( vslvm_test_memcpy_attempts_before_fail != -1 )
+	{
+		vslvm_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		libcerror_error_free(
+		 &error );
+	}
+	result = libvslvm_volume_group_set_identifier(
+	          volume_group,
+	          "123456-1234-1234-1234-1234-1234-123456",
+	          39,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	vslvm_test_memcpy_attempts_before_fail = 0;
+
+	result = libvslvm_volume_group_get_identifier(
+	          volume_group,
+	          string_buffer,
+	          64,
+	          &error );
+
+	if( vslvm_test_memcpy_attempts_before_fail != -1 )
+	{
+		vslvm_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Test append_physical_volume / append_logical_volume with malloc failing
+	 */
+	result = libvslvm_physical_volume_initialize(
+	          &physical_volume,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	vslvm_test_realloc_attempts_before_fail = 0;
+
+	result = libvslvm_volume_group_append_physical_volume(
+	          volume_group,
+	          physical_volume,
+	          &error );
+
+	if( vslvm_test_realloc_attempts_before_fail != -1 )
+	{
+		vslvm_test_realloc_attempts_before_fail = -1;
+		physical_volume                         = NULL;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		libcerror_error_free(
+		 &error );
+
+		libvslvm_internal_physical_volume_free(
+		 (libvslvm_internal_physical_volume_t **) &physical_volume,
+		 NULL );
+	}
+	result = libvslvm_logical_volume_values_initialize(
+	          &lv_values,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	vslvm_test_realloc_attempts_before_fail = 0;
+
+	result = libvslvm_volume_group_append_logical_volume(
+	          volume_group,
+	          lv_values,
+	          &error );
+
+	if( vslvm_test_realloc_attempts_before_fail != -1 )
+	{
+		vslvm_test_realloc_attempts_before_fail = -1;
+		lv_values                               = NULL;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		libcerror_error_free(
+		 &error );
+	}
+	if( lv_values != NULL )
+	{
+		result = libvslvm_volume_group_append_logical_volume(
+		          volume_group,
+		          lv_values,
+		          &error );
+
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		lv_values = NULL;
+	}
+	/* Test get_logical_volume error cases
+	 */
+	logical_volume = (libvslvm_logical_volume_t *) 0x12345678UL;
+
+	result = libvslvm_volume_group_get_logical_volume(
+	          volume_group,
+	          0,
+	          &logical_volume,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	logical_volume = NULL;
+
+	vslvm_test_malloc_attempts_before_fail = 0;
+
+	result = libvslvm_volume_group_get_logical_volume(
+	          volume_group,
+	          0,
+	          &logical_volume,
+	          &error );
+
+	if( vslvm_test_malloc_attempts_before_fail != -1 )
+	{
+		vslvm_test_malloc_attempts_before_fail = -1;
+
+		if( logical_volume != NULL )
+		{
+			libvslvm_logical_volume_free(
+			 &logical_volume,
+			 NULL );
+		}
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* defined( HAVE_VSLVM_TEST_MEMORY ) */
+
+	result = libvslvm_internal_volume_group_free(
+	          (libvslvm_internal_volume_group_t **) &volume_group,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( logical_volume != NULL )
+	{
+		libvslvm_logical_volume_free(
+		 &logical_volume,
+		 NULL );
+	}
+	if( lv_values != NULL )
+	{
+		libvslvm_logical_volume_values_free(
+		 &lv_values,
+		 NULL );
+	}
+	if( physical_volume != NULL )
+	{
+		libvslvm_internal_physical_volume_free(
+		 (libvslvm_internal_physical_volume_t **) &physical_volume,
+		 NULL );
+	}
+	if( volume_group != NULL )
+	{
+		libvslvm_internal_volume_group_free(
+		 (libvslvm_internal_volume_group_t **) &volume_group,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #endif /* defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT ) */
 
 /* The main program
@@ -2012,6 +2409,10 @@ int main(
 	VSLVM_TEST_RUN(
 	 "libvslvm_volume_group_volumes_functions",
 	 vslvm_test_volume_group_volumes_functions );
+
+	VSLVM_TEST_RUN(
+	 "libvslvm_volume_group_error_and_memory_paths",
+	 vslvm_test_volume_group_error_and_memory_paths );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT ) */
 

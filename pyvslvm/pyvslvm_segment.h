@@ -67,5 +67,5 @@ void pyvslvm_segment_free(
 }
 #endif
 
-#endif
+#endif /* !defined( _PYVSLVM_SEGMENT_H ) */
 

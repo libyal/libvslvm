@@ -419,10 +419,10 @@ PyObject *pyvslvm_physical_volume_get_name(
 	Py_BEGIN_ALLOW_THREADS
 
 	result = libvslvm_physical_volume_get_name(
-		  pyvslvm_physical_volume->physical_volume,
-		  name,
-		  name_size,
-		  &error );
+	          pyvslvm_physical_volume->physical_volume,
+	          name,
+	          name_size,
+	          &error );
 
 	Py_END_ALLOW_THREADS
 
@@ -444,9 +444,9 @@ PyObject *pyvslvm_physical_volume_get_name(
 	 * of the string
 	 */
 	string_object = PyUnicode_DecodeUTF8(
-			 name,
-			 (Py_ssize_t) name_size - 1,
-			 NULL );
+	                 name,
+	                 (Py_ssize_t) name_size - 1,
+	                 NULL );
 
 	PyMem_Free(
 	 name );
@@ -532,10 +532,10 @@ PyObject *pyvslvm_physical_volume_get_identifier(
 	Py_BEGIN_ALLOW_THREADS
 
 	result = libvslvm_physical_volume_get_identifier(
-		  pyvslvm_physical_volume->physical_volume,
-		  identifier,
-		  identifier_size,
-		  &error );
+	          pyvslvm_physical_volume->physical_volume,
+	          identifier,
+	          identifier_size,
+	          &error );
 
 	Py_END_ALLOW_THREADS
 
@@ -557,9 +557,9 @@ PyObject *pyvslvm_physical_volume_get_identifier(
 	 * of the string
 	 */
 	string_object = PyUnicode_DecodeUTF8(
-			 identifier,
-			 (Py_ssize_t) identifier_size - 1,
-			 NULL );
+	                 identifier,
+	                 (Py_ssize_t) identifier_size - 1,
+	                 NULL );
 
 	PyMem_Free(
 	 identifier );
@@ -645,10 +645,10 @@ PyObject *pyvslvm_physical_volume_get_device_path(
 	Py_BEGIN_ALLOW_THREADS
 
 	result = libvslvm_physical_volume_get_device_path(
-		  pyvslvm_physical_volume->physical_volume,
-		  device_path,
-		  device_path_size,
-		  &error );
+	          pyvslvm_physical_volume->physical_volume,
+	          device_path,
+	          device_path_size,
+	          &error );
 
 	Py_END_ALLOW_THREADS
 
@@ -670,9 +670,9 @@ PyObject *pyvslvm_physical_volume_get_device_path(
 	 * of the string
 	 */
 	string_object = PyUnicode_DecodeUTF8(
-			 device_path,
-			 (Py_ssize_t) device_path_size - 1,
-			 NULL );
+	                 device_path,
+	                 (Py_ssize_t) device_path_size - 1,
+	                 NULL );
 
 	PyMem_Free(
 	 device_path );

@@ -70,7 +70,7 @@ int libvslvm_io_handle_initialize(
 		 "%s: unable to create IO handle.",
 		 function );
 
-		goto on_error;
+		return( -1 );
 	}
 	if( memory_set(
 	     *io_handle,
@@ -84,21 +84,16 @@ int libvslvm_io_handle_initialize(
 		 "%s: unable to clear IO handle.",
 		 function );
 
-		goto on_error;
-	}
-	( *io_handle )->bytes_per_sector = 512;
-
-	return( 1 );
-
-on_error:
-	if( *io_handle != NULL )
-	{
 		memory_free(
 		 *io_handle );
 
 		*io_handle = NULL;
+
+		return( -1 );
 	}
-	return( -1 );
+	( *io_handle )->bytes_per_sector = 512;
+
+	return( 1 );
 }
 
 /* Frees an IO handle
