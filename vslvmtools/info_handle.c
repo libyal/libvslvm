@@ -859,7 +859,7 @@ int info_handle_volume_group_fprint(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_GET_FAILED,
-		 "%s: unable to retrive sequence number.",
+		 "%s: unable to retrieve sequence number.",
 		 function );
 
 		goto on_error;
@@ -1072,7 +1072,7 @@ on_error:
 	return( -1 );
 }
 
-/* Prints physcial volume information
+/* Prints physical volume information
  * Returns 1 if successful or -1 on error
  */
 int info_handle_physical_volume_fprint(

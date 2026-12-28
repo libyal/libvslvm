@@ -874,7 +874,7 @@ int libvslvm_metadata_read_volume_group(
 		value        = &( line_string_segment[ line_string_segment_index ] );
 		value_length = line_string_segment_size - 1;
 
-		/* Ingore quotes at the beginning of the value data
+		/* Ignore quotes at the beginning of the value data
 		 */
 		if( ( line_string_segment[ line_string_segment_index ] == '"' )
 		 || ( line_string_segment[ line_string_segment_index ] == '\'' ) )
@@ -883,7 +883,7 @@ int libvslvm_metadata_read_volume_group(
 			value++;
 			value_length--;
 		}
-		/* Ingore quotes at the end of the value data
+		/* Ignore quotes at the end of the value data
 		 */
 		if( ( line_string_segment[ value_length - 1 ] == '"' )
 		 || ( line_string_segment[ value_length - 1 ] == '\'' ) )
@@ -1790,7 +1790,7 @@ int libvslvm_metadata_read_physical_volume(
 		value        = &( line_string_segment[ line_string_segment_index ] );
 		value_length = line_string_segment_size - 1;
 
-		/* Ingore quotes at the beginning of the value data
+		/* Ignore quotes at the beginning of the value data
 		 */
 		if( ( line_string_segment[ line_string_segment_index ] == '"' )
 		 || ( line_string_segment[ line_string_segment_index ] == '\'' ) )
@@ -1799,7 +1799,7 @@ int libvslvm_metadata_read_physical_volume(
 			value++;
 			value_length--;
 		}
-		/* Ingore quotes at the end of the value data
+		/* Ignore quotes at the end of the value data
 		 */
 		if( ( line_string_segment[ value_length - 1 ] == '"' )
 		 || ( line_string_segment[ value_length - 1 ] == '\'' ) )
@@ -2712,7 +2712,7 @@ int libvslvm_metadata_read_logical_volume(
 		value        = &( line_string_segment[ line_string_segment_index ] );
 		value_length = line_string_segment_size - 1;
 
-		/* Ingore quotes at the beginning of the value data
+		/* Ignore quotes at the beginning of the value data
 		 */
 		if( ( line_string_segment[ line_string_segment_index ] == '"' )
 		 || ( line_string_segment[ line_string_segment_index ] == '\'' ) )
@@ -2721,7 +2721,7 @@ int libvslvm_metadata_read_logical_volume(
 			value++;
 			value_length--;
 		}
-		/* Ingore quotes at the end of the value data
+		/* Ignore quotes at the end of the value data
 		 */
 		if( ( line_string_segment[ value_length - 1 ] == '"' )
 		 || ( line_string_segment[ value_length - 1 ] == '\'' ) )
@@ -3273,7 +3273,7 @@ int libvslvm_metadata_read_segment(
 
 			continue;
 		}
-		/* Ingore quotes at the beginning of the value data
+		/* Ignore quotes at the beginning of the value data
 		 */
 		if( ( line_string_segment[ line_string_segment_index ] == '"' )
 		 || ( line_string_segment[ line_string_segment_index ] == '\'' ) )
@@ -3300,7 +3300,7 @@ int libvslvm_metadata_read_segment(
 			line_string_segment_index++;
 			value_length++;
 		}
-		/* Ingore quotes at the end of the value data
+		/* Ignore quotes at the end of the value data
 		 */
 		if( ( line_string_segment[ line_string_segment_index - 1 ] == '"' )
 		 || ( line_string_segment[ line_string_segment_index - 1 ] == '\'' ) )
@@ -3699,7 +3699,7 @@ int libvslvm_metadata_read_stripes_list(
 		{
 			break;
 		}
-		/* Ingore quotes at the beginning of the value data
+		/* Ignore quotes at the beginning of the value data
 		 */
 		if( ( line_string_segment[ line_string_segment_index ] == '"' )
 		 || ( line_string_segment[ line_string_segment_index ] == '\'' ) )
@@ -3736,7 +3736,7 @@ int libvslvm_metadata_read_stripes_list(
 
 			continue;
 		}
-		/* Ingore quotes at the end of the value identifier
+		/* Ignore quotes at the end of the value identifier
 		 */
 		if( ( line_string_segment[ line_string_segment_index - 1 ] == '"' )
 		 || ( line_string_segment[ line_string_segment_index - 1 ] == '\'' ) )

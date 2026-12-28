@@ -136,7 +136,7 @@ The offset, in bytes, relative from the start of the physical volume label heade
 |===
 
 The checksum is calculated using weak CRC-32 (CRC without XOR with 0xffffffff)
-using the polynominal 0xedb88320 and initial value 0xf597a6cf.
+using the polynomial 0xedb88320 and initial value 0xf597a6cf.
 
 === Physical volume header
 
@@ -212,7 +212,7 @@ See section: <<raw_location_descriptor,Raw location descriptor>>
 |===
 
 The checksum is calculated using weak CRC-32 (CRC without XOR with 0xffffffff)
-using the polynominal 0xedb88320 and initial value 0xf597a6cf.
+using the polynomial 0xedb88320 and initial value 0xf597a6cf.
 
 ==== [[raw_location_descriptor]]Raw location descriptor
 
@@ -232,7 +232,7 @@ See section: <<raw_location_descriptor_flags,Raw location descriptor flags>>
 |===
 
 The checksum is calculated using weak CRC-32 (CRC without XOR with 0xffffffff)
-using the polynominal 0xedb88320 and initial value 0xf597a6cf.
+using the polynomial 0xedb88320 and initial value 0xf597a6cf.
 
 [NOTE]
 The data area size can be 0. It is assumed it represents the remaining
@@ -387,7 +387,7 @@ Contains a list of strings. See section: <<status_flags,Status flags>>
 The value contains the number of sectors +
 According to `[REDHAT]` the sector size should be 512 bytes
 | pe_start | The start extent +
-Ths start extent of the physical volume, contains an offset relative to the start of the physical volume
+The start extent of the physical volume, contains an offset relative to the start of the physical volume
 | pe_count | The number of (allocated) extents in the physical volume
 |===
 

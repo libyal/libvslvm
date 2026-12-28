@@ -39,7 +39,7 @@ struct libvslvm_io_handle
 	 */
 	size_t bytes_per_sector;
 
-	/* Value to indicate if abort was signalled
+	/* Value to indicate if abort was signaled
 	 */
 	int abort;
 };

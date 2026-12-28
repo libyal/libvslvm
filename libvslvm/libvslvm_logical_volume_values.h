@@ -45,7 +45,7 @@ struct libvslvm_logical_volume_values
 	 */
 	size_t name_size;
 
-	/* The identfier
+	/* The identifier
 	 */
 	char identifier[ 39 ];
 

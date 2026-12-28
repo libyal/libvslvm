@@ -114,7 +114,7 @@ int libvslvm_physical_volume_initialize(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
-		 "%s: unable to create data area descripors array.",
+		 "%s: unable to create data area descriptors array.",
 		 function );
 
 		goto on_error;
@@ -128,7 +128,7 @@ int libvslvm_physical_volume_initialize(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
 		 LIBCERROR_RUNTIME_ERROR_INITIALIZE_FAILED,
-		 "%s: unable to create metadata area descripors array.",
+		 "%s: unable to create metadata area descriptors array.",
 		 function );
 
 		goto on_error;

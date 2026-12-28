@@ -51,7 +51,7 @@ struct libvslvm_internal_physical_volume
 	 */
 	size_t name_size;
 
-	/* The identfier
+	/* The identifier
 	 */
 	char identifier[ 39 ];
 

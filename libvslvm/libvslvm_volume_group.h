@@ -58,7 +58,7 @@ struct libvslvm_internal_volume_group
 	 */
 	size_t name_size;
 
-	/* The identfier
+	/* The identifier
 	 */
 	char identifier[ 39 ];
 
