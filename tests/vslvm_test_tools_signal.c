@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #endif
 
+#include "vslvm_test_function_hooks.h"
 #include "vslvm_test_libcerror.h"
 #include "vslvm_test_macros.h"
 #include "vslvm_test_unused.h"
@@ -124,6 +125,35 @@ int vslvm_test_tools_signal_attach(
 	libcerror_error_free(
 	 &error );
 
+#if !defined( WINAPI ) && defined( VSLVM_TEST_FUNCTION_HOOKS )
+	/* Test error cases with the signal function failing
+	 */
+	vslvm_test_signal_attempts_before_fail = 0;
+
+	result = vslvmtools_signal_attach(
+	          vslvm_test_tools_signal_handler_function,
+	          &error );
+
+	if( vslvm_test_signal_attempts_before_fail != -1 )
+	{
+		vslvm_test_signal_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSLVM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+#endif /* !defined( WINAPI ) && defined( VSLVM_TEST_FUNCTION_HOOKS ) */
+
 	return( 1 );
 
 on_error:
@@ -157,6 +187,47 @@ int vslvm_test_tools_signal_detach(
 	VSLVM_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
+
+#if !defined( WINAPI ) && defined( VSLVM_TEST_FUNCTION_HOOKS )
+	/* Test error cases with the signal function failing
+	 */
+	vslvm_test_signal_attempts_before_fail = 0;
+
+	result = vslvmtools_signal_detach(
+	          &error );
+
+	if( vslvm_test_signal_attempts_before_fail != -1 )
+	{
+		vslvm_test_signal_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSLVM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Restore the default signal handler
+	 */
+	result = vslvmtools_signal_detach(
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* !defined( WINAPI ) && defined( VSLVM_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 

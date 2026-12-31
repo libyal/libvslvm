@@ -1750,6 +1750,8 @@ int vslvm_test_physical_volume_read_label_and_descriptors(
 	libcerror_error_t *error                              = NULL;
 	libvslvm_data_area_descriptor_t *data_area_descriptor = NULL;
 	libvslvm_physical_volume_t *physical_volume           = NULL;
+	void *memcpy_result                                   = NULL;
+	void *memset_result                                   = NULL;
 	off64_t descriptor_offset                             = 0;
 	size64_t descriptor_size                              = 0;
 	uint32_t checksum                                     = 0;
@@ -1768,22 +1770,25 @@ int vslvm_test_physical_volume_read_label_and_descriptors(
 	 result,
 	 1 );
 
-	if( memory_set(
-	     label_data,
-	     0,
-	     1024 ) == NULL )
-	{
-		goto on_error;
-	}
+	memset_result = memory_set(
+	                 label_data,
+	                 0,
+	                 1024 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
 	/* Build a valid PV label at offset 512
 	 */
-	if( memory_copy(
-	     &( label_data[ 512 ] ),
-	     "LABELONE",
-	     8 ) == NULL )
-	{
-		goto on_error;
-	}
+	memcpy_result = memory_copy(
+	                 &( label_data[ 512 ] ),
+	                 "LABELONE",
+	                 8 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
 	byte_stream_copy_from_uint64_little_endian(
 	 &( label_data[ 520 ] ),
 	 (uint64_t) 1 );
@@ -1792,20 +1797,23 @@ int vslvm_test_physical_volume_read_label_and_descriptors(
 	 &( label_data[ 532 ] ),
 	 (uint32_t) 32 );
 
-	if( memory_copy(
-	     &( label_data[ 536 ] ),
-	     "LVM2 001",
-	     8 ) == NULL )
-	{
-		goto on_error;
-	}
-	if( memory_copy(
-	     &( label_data[ 544 ] ),
-	     "abcdef12345678901234567890123456",
-	     32 ) == NULL )
-	{
-		goto on_error;
-	}
+	memcpy_result = memory_copy(
+	                 &( label_data[ 536 ] ),
+	                 "LVM2 001",
+	                 8 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
+
+	memcpy_result = memory_copy(
+	                 &( label_data[ 544 ] ),
+	                 "abcdef12345678901234567890123456",
+	                 32 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
 	byte_stream_copy_from_uint64_little_endian(
 	 &( label_data[ 576 ] ),
 	 (uint64_t) 10485760 );
@@ -2333,6 +2341,8 @@ int vslvm_test_physical_volume_error_and_memory_paths(
 	libcerror_error_t *error                              = NULL;
 	libvslvm_data_area_descriptor_t *data_area_descriptor = NULL;
 	libvslvm_physical_volume_t *physical_volume           = NULL;
+	void *memcpy_result                                   = NULL;
+	void *memset_result                                   = NULL;
 	uint32_t checksum                                     = 0;
 	int entry_index                                       = 0;
 	int result                                            = 0;
@@ -2424,20 +2434,23 @@ int vslvm_test_physical_volume_error_and_memory_paths(
 
 	/* Build valid PV label with 1 data area and 1 metadata area
 	 */
-	if( memory_set(
-	     label_data,
-	     0,
-	     512 ) == NULL )
-	{
-		goto on_error;
-	}
-	if( memory_copy(
-	     label_data,
-	     "LABELONE",
-	     8 ) == NULL )
-	{
-		goto on_error;
-	}
+	memset_result = memory_set(
+	                 label_data,
+	                 0,
+	                 512 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
+	memcpy_result = memory_copy(
+	                 label_data,
+	                 "LABELONE",
+	                 8 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
 	byte_stream_copy_from_uint64_little_endian(
 	 &( label_data[ 8 ] ),
 	 (uint64_t) 1 );
@@ -2446,20 +2459,23 @@ int vslvm_test_physical_volume_error_and_memory_paths(
 	 &( label_data[ 20 ] ),
 	 (uint32_t) 32 );
 
-	if( memory_copy(
-	     &( label_data[ 24 ] ),
-	     "LVM2 001",
-	     8 ) == NULL )
-	{
-		goto on_error;
-	}
-	if( memory_copy(
-	     &( label_data[ 32 ] ),
-	     "abcdef12345678901234567890123456",
-	     32 ) == NULL )
-	{
-		goto on_error;
-	}
+	memcpy_result = memory_copy(
+	                 &( label_data[ 24 ] ),
+	                 "LVM2 001",
+	                 8 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
+
+	memcpy_result = memory_copy(
+	                 &( label_data[ 32 ] ),
+	                 "abcdef12345678901234567890123456",
+	                 32 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
 	byte_stream_copy_from_uint64_little_endian(
 	 &( label_data[ 64 ] ),
 	 (uint64_t) 65536 );

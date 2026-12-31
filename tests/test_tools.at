@@ -240,7 +240,7 @@ SETUP_HELPER_FUNCTIONS
 
 RUN_TEST_BINARIES(
   [SKIP_TOOLS_TESTS],
-  [tools_info_handle tools_output tools_signal])
+  [tools_byte_size_string tools_getopt tools_info_handle tools_mount_file_entry tools_mount_file_system tools_mount_handle tools_output tools_signal])
 
 RUN_TEST_VSLVMTOOL_AND_COMPARE_STDOUT(
   [vslvminfo],
@@ -251,7 +251,7 @@ RUN_TEST_VSLVMTOOL_AND_COMPARE_STDOUT(
 dnl Tests the error paths of the tools main functions.
 m4_foreach_w(
   [tool_name],
-  [vslvminfo],
+  [vslvminfo vslvmmount],
   [AT_SETUP([tool_name with invalid option])
 
   AT_SKIP_IF(
@@ -267,7 +267,7 @@ m4_foreach_w(
 
 m4_foreach_w(
   [tool_name],
-  [vslvminfo],
+  [vslvminfo vslvmmount],
   [AT_SETUP([tool_name without source])
 
   AT_SKIP_IF(
@@ -299,10 +299,70 @@ m4_foreach_w(
 
   AT_CLEANUP])
 
+AT_SETUP([vslvminfo with invalid offset and missing source])
+
+AT_SKIP_IF(
+  [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+TEST_FILE=`ath_fn_resolve_test_file "$abs_srcdir/data/vslvminfo_missing_source"`
+
+AT_CHECK(
+  [ath_fn_run_vslvmtools_binary vslvminfo -o invalid "${TEST_FILE}" > /dev/null 2> /dev/null],
+  [1],
+  [ignore],
+  [ignore])
+
+AT_CLEANUP
+
+AT_SETUP([vslvmmount without mount point])
+
+AT_SKIP_IF(
+  [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+TEST_FILE=`ath_fn_resolve_test_file "$abs_srcdir/data/vslvmmount_missing_source"`
+
+AT_CHECK(
+  [ath_fn_run_vslvmtools_binary vslvmmount "${TEST_FILE}" > /dev/null 2> /dev/null],
+  [1],
+  [ignore],
+  [ignore])
+
+AT_CLEANUP
+
+AT_SETUP([vslvmmount with missing source])
+
+AT_SKIP_IF(
+  [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+TEST_FILE=`ath_fn_resolve_test_file "$abs_srcdir/data/vslvmmount_missing_source"`
+
+AT_CHECK(
+  [ath_fn_run_vslvmtools_binary vslvmmount "${TEST_FILE}" mount_point > /dev/null 2> /dev/null],
+  [1],
+  [ignore],
+  [ignore])
+
+AT_CLEANUP
+
+AT_SETUP([vslvmmount with invalid offset])
+
+AT_SKIP_IF(
+  [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+TEST_FILE=`ath_fn_resolve_test_file "$abs_srcdir/data/vslvmmount_missing_source"`
+
+AT_CHECK(
+  [ath_fn_run_vslvmtools_binary vslvmmount -o invalid "${TEST_FILE}" mount_point > /dev/null 2> /dev/null],
+  [1],
+  [ignore],
+  [ignore])
+
+AT_CLEANUP
+
 dnl Tests the tools help, version and verbose options.
 m4_foreach_w(
   [tool_name],
-  [vslvminfo],
+  [vslvminfo vslvmmount],
   [AT_SETUP([tool_name with help option])
 
   AT_SKIP_IF(
@@ -318,7 +378,7 @@ m4_foreach_w(
 
 m4_foreach_w(
   [tool_name],
-  [vslvminfo],
+  [vslvminfo vslvmmount],
   [AT_SETUP([tool_name with version option])
 
   AT_SKIP_IF(
@@ -334,7 +394,7 @@ m4_foreach_w(
 
 m4_foreach_w(
   [tool_name],
-  [vslvminfo],
+  [vslvminfo vslvmmount],
   [AT_SETUP([tool_name with verbose option and no source])
 
   AT_SKIP_IF(

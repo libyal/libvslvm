@@ -1464,6 +1464,8 @@ int vslvm_test_handle_open_file_io_handle_memory(
 	libvslvm_handle_t *handle               = NULL;
 	libvslvm_logical_volume_t *logical_vol  = NULL;
 	libvslvm_volume_group_t *volume_group   = NULL;
+	void *memcpy_result                     = NULL;
+	void *memset_result                     = NULL;
 	size_t metadata_size                    = 0;
 	uint32_t mda_checksum                   = 0;
 	uint32_t metadata_checksum              = 0;
@@ -1471,22 +1473,25 @@ int vslvm_test_handle_open_file_io_handle_memory(
 	int entry_index                         = 0;
 	int result                              = 0;
 
-	if( memory_set(
-	     image_data,
-	     0,
-	     16384 ) == NULL )
-	{
-		goto on_error;
-	}
+	memset_result = memory_set(
+	                 image_data,
+	                 0,
+	                 16384 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
 	/* Construct PV label at offset 512
 	 */
-	if( memory_copy(
-	     &( image_data[ 512 ] ),
-	     "LABELONE",
-	     8 ) == NULL )
-	{
-		goto on_error;
-	}
+	memcpy_result = memory_copy(
+	                 &( image_data[ 512 ] ),
+	                 "LABELONE",
+	                 8 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
 	byte_stream_copy_from_uint64_little_endian(
 	 &( image_data[ 520 ] ),
 	 (uint64_t) 1 );
@@ -1495,20 +1500,23 @@ int vslvm_test_handle_open_file_io_handle_memory(
 	 &( image_data[ 532 ] ),
 	 (uint32_t) 32 );
 
-	if( memory_copy(
-	     &( image_data[ 536 ] ),
-	     "LVM2 001",
-	     8 ) == NULL )
-	{
-		goto on_error;
-	}
-	if( memory_copy(
-	     &( image_data[ 544 ] ),
-	     "abcdef12345678901234567890123456",
-	     32 ) == NULL )
-	{
-		goto on_error;
-	}
+	memcpy_result = memory_copy(
+	                 &( image_data[ 536 ] ),
+	                 "LVM2 001",
+	                 8 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
+
+	memcpy_result = memory_copy(
+	                 &( image_data[ 544 ] ),
+	                 "abcdef12345678901234567890123456",
+	                 32 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
 	byte_stream_copy_from_uint64_little_endian(
 	 &( image_data[ 576 ] ),
 	 (uint64_t) 16384 );
@@ -1554,13 +1562,14 @@ int vslvm_test_handle_open_file_io_handle_memory(
 	metadata_size = narrow_string_length(
 	                 metadata_text );
 
-	if( memory_copy(
-	     &( image_data[ 4608 ] ),
-	     metadata_text,
-	     metadata_size ) == NULL )
-	{
-		goto on_error;
-	}
+	memcpy_result = memory_copy(
+	                 &( image_data[ 4608 ] ),
+	                 metadata_text,
+	                 metadata_size );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
 	result = libvslvm_checksum_calculate_weak_crc32(
 	          &metadata_checksum,
 	          &( image_data[ 4608 ] ),
@@ -1575,13 +1584,14 @@ int vslvm_test_handle_open_file_io_handle_memory(
 
 	/* Construct metadata area header at offset 4096
 	 */
-	if( memory_copy(
-	     &( image_data[ 4100 ] ),
-	     "\x20LVM2\x20x[5A%r0N*>",
-	     16 ) == NULL )
-	{
-		goto on_error;
-	}
+	memcpy_result = memory_copy(
+	                 &( image_data[ 4100 ] ),
+	                 "\x20LVM2\x20x[5A%r0N*>",
+	                 16 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
 	byte_stream_copy_from_uint32_little_endian(
 	 &( image_data[ 4116 ] ),
 	 (uint32_t) 1 );
@@ -2047,6 +2057,8 @@ int vslvm_test_handle_open_file_and_physical_volumes(
 	libvslvm_logical_volume_t *logical_vol = NULL;
 	libvslvm_volume_group_t *volume_group  = NULL;
 	uint8_t *image_data                    = NULL;
+	void *memcpy_result                    = NULL;
+	void *memset_result                    = NULL;
 	size_t image_data_size                 = 73728;
 	size_t metadata_size                   = 0;
 	size_t write_count                     = 0;
@@ -2065,22 +2077,25 @@ int vslvm_test_handle_open_file_and_physical_volumes(
 	 "image_data",
 	 image_data );
 
-	if( memory_set(
-	     image_data,
-	     0,
-	     image_data_size ) == NULL )
-	{
-		goto on_error;
-	}
+	memset_result = memory_set(
+	                 image_data,
+	                 0,
+	                 image_data_size );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
+
 	/* Construct PV label at offset 512 (sector 1)
 	 */
-	if( memory_copy(
-	     &( image_data[ 512 ] ),
-	     "LABELONE",
-	     8 ) == NULL )
-	{
-		goto on_error;
-	}
+	memcpy_result = memory_copy(
+	                 &( image_data[ 512 ] ),
+	                 "LABELONE",
+	                 8 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
 	byte_stream_copy_from_uint64_little_endian(
 	 &( image_data[ 520 ] ),
 	 (uint64_t) 1 );
@@ -2089,20 +2104,23 @@ int vslvm_test_handle_open_file_and_physical_volumes(
 	 &( image_data[ 532 ] ),
 	 (uint32_t) 32 );
 
-	if( memory_copy(
-	     &( image_data[ 536 ] ),
-	     "LVM2 001",
-	     8 ) == NULL )
-	{
-		goto on_error;
-	}
-	if( memory_copy(
-	     &( image_data[ 544 ] ),
-	     "abcdef12345678901234567890123456",
-	     32 ) == NULL )
-	{
-		goto on_error;
-	}
+	memcpy_result = memory_copy(
+	                 &( image_data[ 536 ] ),
+	                 "LVM2 001",
+	                 8 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
+
+	memcpy_result = memory_copy(
+	                 &( image_data[ 544 ] ),
+	                 "abcdef12345678901234567890123456",
+	                 32 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
 	byte_stream_copy_from_uint64_little_endian(
 	 &( image_data[ 576 ] ),
 	 (uint64_t) image_data_size );
@@ -2144,13 +2162,14 @@ int vslvm_test_handle_open_file_and_physical_volumes(
 	metadata_size = narrow_string_length(
 	                 metadata_text );
 
-	if( memory_copy(
-	     &( image_data[ 4608 ] ),
-	     metadata_text,
-	     metadata_size ) == NULL )
-	{
-		goto on_error;
-	}
+	memcpy_result = memory_copy(
+	                 &( image_data[ 4608 ] ),
+	                 metadata_text,
+	                 metadata_size );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
 	result = libvslvm_checksum_calculate_weak_crc32(
 	          &metadata_checksum,
 	          &( image_data[ 4608 ] ),
@@ -2165,13 +2184,14 @@ int vslvm_test_handle_open_file_and_physical_volumes(
 
 	/* Construct metadata area header at offset 4096
 	 */
-	if( memory_copy(
-	     &( image_data[ 4100 ] ),
-	     "\x20LVM2\x20x[5A%r0N*>",
-	     16 ) == NULL )
-	{
-		goto on_error;
-	}
+	memcpy_result = memory_copy(
+	                 &( image_data[ 4100 ] ),
+	                 "\x20LVM2\x20x[5A%r0N*>",
+	                 16 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
 	byte_stream_copy_from_uint32_little_endian(
 	 &( image_data[ 4116 ] ),
 	 (uint32_t) 1 );
@@ -2218,13 +2238,14 @@ int vslvm_test_handle_open_file_and_physical_volumes(
 
 	/* Place known payload at LV start (data area offset 8192)
 	 */
-	if( memory_copy(
-	     &( image_data[ 8192 ] ),
-	     "LVM2TESTPAYLOAD!",
-	     16 ) == NULL )
-	{
-		goto on_error;
-	}
+	memcpy_result = memory_copy(
+	                 &( image_data[ 8192 ] ),
+	                 "LVM2TESTPAYLOAD!",
+	                 16 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
 	/* Write temporary LVM2 image file
 	 */
 	stream = file_stream_open(
@@ -2712,7 +2733,7 @@ on_error:
 /* Helper to build a synthetic LVM2 image in memory
  * Returns 1 if successful or -1 on error
  */
-int vslvm_test_handle_build_synthetic_image(
+static int vslvm_test_handle_build_synthetic_image(
      uint8_t *image_data,
      size_t image_data_size,
      int num_data_areas,
@@ -2960,6 +2981,7 @@ int vslvm_test_handle_open_and_error_paths(
 	libvslvm_io_handle_t *saved_io_handle          = NULL;
 	libvslvm_volume_group_t *volume_group          = NULL;
 	uint8_t *image_data                            = NULL;
+	void *memset_result                            = NULL;
 	size_t image_data_size                         = 16384;
 	size_t write_count                             = 0;
 	int entry_index                                = 0;
@@ -4105,13 +4127,14 @@ int vslvm_test_handle_open_and_error_paths(
 
 	/* Test open_read_data_area_table with corrupt PV label (all zeroes -> read fails)
 	 */
-	if( memory_set(
-	     image_data,
-	     0,
-	     image_data_size ) == NULL )
-	{
-		goto on_error;
-	}
+	memset_result = memory_set(
+	                 image_data,
+	                 0,
+	                 image_data_size );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
 	result = libbfio_pool_initialize(
 	          &file_io_pool,
 	          0,
@@ -4227,13 +4250,14 @@ int vslvm_test_handle_open_and_error_paths(
 
 	/* 1. Empty image (no PV label -> result == 0)
 	 */
-	if( memory_set(
-	     image_data,
-	     0,
-	     image_data_size ) == NULL )
-	{
-		goto on_error;
-	}
+	memset_result = memory_set(
+	                 image_data,
+	                 0,
+	                 image_data_size );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
 	result = libbfio_memory_range_set(
 	          file_io_handle,
 	          image_data,

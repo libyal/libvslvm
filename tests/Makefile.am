@@ -38,6 +38,7 @@ check_PROGRAMS = \
 	vslvm_test_checksum \
 	vslvm_test_chunk_data \
 	vslvm_test_data_area_descriptor \
+	vslvm_test_debug \
 	vslvm_test_error \
 	vslvm_test_handle \
 	vslvm_test_io_handle \
@@ -51,7 +52,12 @@ check_PROGRAMS = \
 	vslvm_test_segment \
 	vslvm_test_stripe \
 	vslvm_test_support \
+	vslvm_test_tools_byte_size_string \
+	vslvm_test_tools_getopt \
 	vslvm_test_tools_info_handle \
+	vslvm_test_tools_mount_file_entry \
+	vslvm_test_tools_mount_file_system \
+	vslvm_test_tools_mount_handle \
 	vslvm_test_tools_output \
 	vslvm_test_tools_signal \
 	vslvm_test_volume_group
@@ -96,6 +102,29 @@ vslvm_test_data_area_descriptor_SOURCES = \
 	vslvm_test_unused.h
 
 vslvm_test_data_area_descriptor_LDADD = \
+	../libvslvm/libvslvm.la \
+	@LIBCERROR_LIBADD@
+
+vslvm_test_debug_SOURCES = \
+	vslvm_test_debug.c \
+	vslvm_test_functions.c vslvm_test_functions.h \
+	vslvm_test_libbfio.h \
+	vslvm_test_libcerror.h \
+	vslvm_test_libclocale.h \
+	vslvm_test_libuna.h \
+	vslvm_test_libvslvm.h \
+	vslvm_test_macros.h \
+	vslvm_test_unused.h
+
+vslvm_test_debug_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
 	../libvslvm/libvslvm.la \
 	@LIBCERROR_LIBADD@
 
@@ -224,6 +253,7 @@ vslvm_test_metadata_area_LDADD = \
 	@LIBCERROR_LIBADD@
 
 vslvm_test_notify_SOURCES = \
+	vslvm_test_function_hooks.c vslvm_test_function_hooks.h \
 	vslvm_test_libcerror.h \
 	vslvm_test_libvslvm.h \
 	vslvm_test_macros.h \
@@ -316,16 +346,99 @@ vslvm_test_support_LDADD = \
 	../libvslvm/libvslvm.la \
 	@LIBCERROR_LIBADD@
 
+vslvm_test_tools_byte_size_string_SOURCES = \
+	../vslvmtools/byte_size_string.c ../vslvmtools/byte_size_string.h \
+	vslvm_test_libcerror.h \
+	vslvm_test_macros.h \
+	vslvm_test_tools_byte_size_string.c \
+	vslvm_test_unused.h
+
+vslvm_test_tools_byte_size_string_LDADD = \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	../libvslvm/libvslvm.la \
+	@LIBCERROR_LIBADD@
+
+vslvm_test_tools_getopt_SOURCES = \
+	../vslvmtools/vslvmtools_getopt.c ../vslvmtools/vslvmtools_getopt.h \
+	vslvm_test_macros.h \
+	vslvm_test_tools_getopt.c \
+	vslvm_test_unused.h
+
+vslvm_test_tools_getopt_LDADD = \
+	../libvslvm/libvslvm.la
+
 vslvm_test_tools_info_handle_SOURCES = \
 	../vslvmtools/byte_size_string.c ../vslvmtools/byte_size_string.h \
 	../vslvmtools/info_handle.c ../vslvmtools/info_handle.h \
 	vslvm_test_libcerror.h \
+	vslvm_test_libvslvm.h \
 	vslvm_test_macros.h \
 	vslvm_test_memory.c vslvm_test_memory.h \
 	vslvm_test_tools_info_handle.c \
 	vslvm_test_unused.h
 
 vslvm_test_tools_info_handle_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	../libvslvm/libvslvm.la \
+	@LIBCERROR_LIBADD@
+
+vslvm_test_tools_mount_file_entry_SOURCES = \
+	../vslvmtools/mount_file_entry.c ../vslvmtools/mount_file_entry.h \
+	../vslvmtools/mount_file_system.c ../vslvmtools/mount_file_system.h \
+	vslvm_test_libbfio.h \
+	vslvm_test_libcerror.h \
+	vslvm_test_libvslvm.h \
+	vslvm_test_macros.h \
+	vslvm_test_memory.c vslvm_test_memory.h \
+	vslvm_test_tools_mount_file_entry.c \
+	vslvm_test_unused.h
+
+vslvm_test_tools_mount_file_entry_LDADD = \
+	@LIBBFIO_LIBADD@ \
+	@LIBCPATH_LIBADD@ \
+	@LIBCFILE_LIBADD@ \
+	@LIBUNA_LIBADD@ \
+	@LIBCSPLIT_LIBADD@ \
+	@LIBCNOTIFY_LIBADD@ \
+	@LIBCLOCALE_LIBADD@ \
+	@LIBCDATA_LIBADD@ \
+	../libvslvm/libvslvm.la \
+	@LIBCERROR_LIBADD@
+
+vslvm_test_tools_mount_file_system_SOURCES = \
+	../vslvmtools/mount_file_system.c ../vslvmtools/mount_file_system.h \
+	vslvm_test_libcerror.h \
+	vslvm_test_libvslvm.h \
+	vslvm_test_macros.h \
+	vslvm_test_memory.c vslvm_test_memory.h \
+	vslvm_test_tools_mount_file_system.c \
+	vslvm_test_unused.h
+
+vslvm_test_tools_mount_file_system_LDADD = \
+	@LIBCDATA_LIBADD@ \
+	../libvslvm/libvslvm.la \
+	@LIBCERROR_LIBADD@
+
+vslvm_test_tools_mount_handle_SOURCES = \
+	../vslvmtools/mount_file_entry.c ../vslvmtools/mount_file_entry.h \
+	../vslvmtools/mount_file_system.c ../vslvmtools/mount_file_system.h \
+	../vslvmtools/mount_handle.c ../vslvmtools/mount_handle.h \
+	vslvm_test_libcerror.h \
+	vslvm_test_libvslvm.h \
+	vslvm_test_macros.h \
+	vslvm_test_memory.c vslvm_test_memory.h \
+	vslvm_test_tools_mount_handle.c \
+	vslvm_test_unused.h
+
+vslvm_test_tools_mount_handle_LDADD = \
 	@LIBBFIO_LIBADD@ \
 	@LIBCPATH_LIBADD@ \
 	@LIBCFILE_LIBADD@ \
@@ -351,6 +464,7 @@ vslvm_test_tools_output_LDADD = \
 
 vslvm_test_tools_signal_SOURCES = \
 	../vslvmtools/vslvmtools_signal.c ../vslvmtools/vslvmtools_signal.h \
+	vslvm_test_function_hooks.c vslvm_test_function_hooks.h \
 	vslvm_test_libcerror.h \
 	vslvm_test_macros.h \
 	vslvm_test_tools_signal.c \

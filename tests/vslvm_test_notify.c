@@ -27,6 +27,7 @@
 #include <stdlib.h>
 #endif
 
+#include "vslvm_test_function_hooks.h"
 #include "vslvm_test_libcerror.h"
 #include "vslvm_test_libvslvm.h"
 #include "vslvm_test_macros.h"
@@ -70,10 +71,60 @@ int vslvm_test_notify_set_stream(
 	 "error",
 	 error );
 
+#if defined( VSLVM_TEST_FUNCTION_HOOKS )
 	/* Test error cases
 	 */
-	/* TODO test libcnotify_stream_set failure
+	result = libvslvm_notify_stream_open(
+	          "notify_stream.log",
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	vslvm_test_fclose_attempts_before_fail = 0;
+
+	result = libvslvm_notify_set_stream(
+	          NULL,
+	          &error );
+
+	if( vslvm_test_fclose_attempts_before_fail != -1 )
+	{
+		vslvm_test_fclose_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSLVM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Close the stream left open by the failed close attempt
 	 */
+	result = libvslvm_notify_stream_close(
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* defined( VSLVM_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 
@@ -176,10 +227,59 @@ int vslvm_test_notify_stream_close(
 	 "error",
 	 error );
 
+#if defined( VSLVM_TEST_FUNCTION_HOOKS )
 	/* Test error cases
 	 */
-	/* TODO test libcnotify_stream_close failure
+	result = libvslvm_notify_stream_open(
+	          "notify_stream.log",
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	vslvm_test_fclose_attempts_before_fail = 0;
+
+	result = libvslvm_notify_stream_close(
+	          &error );
+
+	if( vslvm_test_fclose_attempts_before_fail != -1 )
+	{
+		vslvm_test_fclose_attempts_before_fail = -1;
+	}
+	else
+	{
+		VSLVM_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		VSLVM_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	/* Close the stream left open by the failed close attempt
 	 */
+	result = libvslvm_notify_stream_close(
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	VSLVM_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+#endif /* defined( VSLVM_TEST_FUNCTION_HOOKS ) */
 
 	return( 1 );
 

@@ -774,15 +774,18 @@ int vslvm_test_check_volume_signature_file_io_handle_memory(
 
 	libbfio_handle_t *file_io_handle = NULL;
 	libcerror_error_t *error         = NULL;
+	void *memcpy_result              = NULL;
+	void *memset_result              = NULL;
 	int result                       = 0;
 
-	if( memory_set(
-	     test_data,
-	     0,
-	     1024 ) == NULL )
-	{
-		goto on_error;
-	}
+	memset_result = memory_set(
+	                 test_data,
+	                 0,
+	                 1024 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
 	result = libbfio_memory_range_initialize(
 	          &file_io_handle,
 	          &error );
@@ -820,13 +823,14 @@ int vslvm_test_check_volume_signature_file_io_handle_memory(
 
 	/* Test valid LVM2 PV label signature at offset 512 (returns 1)
 	 */
-	if( memory_copy(
-	     &( test_data[ 512 ] ),
-	     "LABELONE",
-	     8 ) == NULL )
-	{
-		goto on_error;
-	}
+	memcpy_result = memory_copy(
+	                 &( test_data[ 512 ] ),
+	                 "LABELONE",
+	                 8 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
 	result = libvslvm_check_volume_signature_file_io_handle(
 	          file_io_handle,
 	          &error );
@@ -908,6 +912,8 @@ int vslvm_test_check_volume_signature_file(
 	const char *filename            = "vslvm_test_support.tmp";
 	FILE *stream                    = NULL;
 	libcerror_error_t *error        = NULL;
+	void *memcpy_result             = NULL;
+	void *memset_result             = NULL;
 	size_t write_count              = 0;
 	int result                      = 0;
 
@@ -919,13 +925,14 @@ int vslvm_test_check_volume_signature_file(
 	int test_number                 = 0;
 #endif
 
-	if( memory_set(
-	     test_data,
-	     0,
-	     1024 ) == NULL )
-	{
-		goto on_error;
-	}
+	memset_result = memory_set(
+	                 test_data,
+	                 0,
+	                 1024 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
 	/* Write non-matching signature file
 	 */
 	stream = file_stream_open(
@@ -985,13 +992,14 @@ int vslvm_test_check_volume_signature_file(
 
 	/* Write matching LVM2 signature at offset 512
 	 */
-	if( memory_copy(
-	     &( test_data[ 512 ] ),
-	     "LABELONE",
-	     8 ) == NULL )
-	{
-		goto on_error;
-	}
+	memcpy_result = memory_copy(
+	                 &( test_data[ 512 ] ),
+	                 "LABELONE",
+	                 8 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memcpy_result",
+	 memcpy_result );
 	stream = file_stream_open(
 	          filename,
 	          FILE_STREAM_BINARY_OPEN_WRITE );

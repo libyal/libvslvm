@@ -324,6 +324,7 @@ int vslvm_test_chunk_data_read_file_io_pool(
 	libcerror_error_t *error          = NULL;
 	libvslvm_chunk_data_t *chunk_data = NULL;
 	uint8_t *saved_data               = NULL;
+	void *memset_result               = NULL;
 	int entry_index                   = 0;
 	int result                        = 0;
 
@@ -347,13 +348,14 @@ int vslvm_test_chunk_data_read_file_io_pool(
 	 "error",
 	 error );
 
-	if( memory_set(
-	     test_data,
-	     0x5a,
-	     512 ) == NULL )
-	{
-		goto on_error;
-	}
+	memset_result = memory_set(
+	                 test_data,
+	                 0x5a,
+	                 512 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "memset_result",
+	 memset_result );
 	result = libbfio_memory_range_initialize(
 	          &file_io_handle,
 	          &error );
@@ -672,7 +674,10 @@ int main(
 
 	return( EXIT_SUCCESS );
 
+#if defined( __GNUC__ ) && !defined( LIBVSLVM_DLL_IMPORT )
+
 on_error:
 	return( EXIT_FAILURE );
+#endif
 }
 

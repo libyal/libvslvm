@@ -48,6 +48,8 @@ int vslvm_test_tools_output_initialize(
 	libcerror_error_t *error = NULL;
 	int result               = 0;
 
+	/* Test regular cases
+	 */
 	result = vslvmtools_output_initialize(
 	          _IONBF,
 	          &error );
@@ -61,6 +63,24 @@ int vslvm_test_tools_output_initialize(
 	 "error",
 	 error );
 
+	/* Test error cases
+	 */
+	result = vslvmtools_output_initialize(
+	          -1,
+	          &error );
+
+	VSLVM_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
 	return( 1 );
 
 on_error:
@@ -68,6 +88,138 @@ on_error:
 	{
 		libcerror_error_free(
 		 &error );
+	}
+	return( 0 );
+}
+
+/* Tests the vslvmtools_output_copyright_fprint function
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_tools_output_copyright_fprint(
+     void )
+{
+	FILE *stream = NULL;
+
+	/* Test the NULL stream case
+	 */
+	vslvmtools_output_copyright_fprint(
+	 NULL );
+
+	/* Test with a temporary file stream
+	 */
+	stream = tmpfile();
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "stream",
+	 stream );
+
+	vslvmtools_output_copyright_fprint(
+	 stream );
+
+	file_stream_close(
+	 stream );
+
+	stream = NULL;
+
+	return( 1 );
+
+on_error:
+	if( stream != NULL )
+	{
+		file_stream_close(
+		 stream );
+	}
+	return( 0 );
+}
+
+/* Tests the vslvmtools_output_version_fprint function
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_tools_output_version_fprint(
+     void )
+{
+	FILE *stream = NULL;
+
+	/* Test the NULL stream and program cases
+	 */
+	vslvmtools_output_version_fprint(
+	 NULL,
+	 NULL );
+
+	/* Test with a temporary file stream
+	 */
+	stream = tmpfile();
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "stream",
+	 stream );
+
+	vslvmtools_output_version_fprint(
+	 stream,
+	 NULL );
+
+	vslvmtools_output_version_fprint(
+	 stream,
+	 "test" );
+
+	file_stream_close(
+	 stream );
+
+	stream = NULL;
+
+	return( 1 );
+
+on_error:
+	if( stream != NULL )
+	{
+		file_stream_close(
+		 stream );
+	}
+	return( 0 );
+}
+
+/* Tests the vslvmtools_output_version_detailed_fprint function
+ * Returns 1 if successful or 0 if not
+ */
+int vslvm_test_tools_output_version_detailed_fprint(
+     void )
+{
+	FILE *stream = NULL;
+
+	/* Test the NULL stream and program cases
+	 */
+	vslvmtools_output_version_detailed_fprint(
+	 NULL,
+	 NULL );
+
+	/* Test with a temporary file stream
+	 */
+	stream = tmpfile();
+
+	VSLVM_TEST_ASSERT_IS_NOT_NULL(
+	 "stream",
+	 stream );
+
+	vslvmtools_output_version_detailed_fprint(
+	 stream,
+	 NULL );
+
+	vslvmtools_output_version_detailed_fprint(
+	 stream,
+	 "test" );
+
+	file_stream_close(
+	 stream );
+
+	stream = NULL;
+
+	return( 1 );
+
+on_error:
+	if( stream != NULL )
+	{
+		file_stream_close(
+		 stream );
 	}
 	return( 0 );
 }
@@ -89,20 +241,22 @@ int main(
 
 	VSLVM_TEST_RUN(
 	 "vslvmtools_output_initialize",
-	 vslvm_test_tools_output_initialize )
+	 vslvm_test_tools_output_initialize );
 
-	/* TODO add tests for vslvmtools_output_copyright_fprint
-	 */
+	VSLVM_TEST_RUN(
+	 "vslvmtools_output_copyright_fprint",
+	 vslvm_test_tools_output_copyright_fprint );
 
-	/* TODO add tests for vslvmtools_output_version_fprint
-	 */
+	VSLVM_TEST_RUN(
+	 "vslvmtools_output_version_fprint",
+	 vslvm_test_tools_output_version_fprint );
 
-	/* TODO add tests for vslvmtools_output_version_detailed_fprint
-	 */
+	VSLVM_TEST_RUN(
+	 "vslvmtools_output_version_detailed_fprint",
+	 vslvm_test_tools_output_version_detailed_fprint );
 
 	return( EXIT_SUCCESS );
 
 on_error:
 	return( EXIT_FAILURE );
 }
-

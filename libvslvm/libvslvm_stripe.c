@@ -223,6 +223,18 @@ int libvslvm_stripe_get_physical_volume_name(
 	}
 	internal_stripe = (libvslvm_internal_stripe_t *) stripe;
 
+	if( ( internal_stripe->physical_volume_name == NULL )
+	 || ( internal_stripe->physical_volume_name_size == 0 ) )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
+		 LIBCERROR_RUNTIME_ERROR_VALUE_MISSING,
+		 "%s: invalid stripe - missing physical volume name.",
+		 function );
+
+		return( -1 );
+	}
 	if( physical_volume_name == NULL )
 	{
 		libcerror_error_set(

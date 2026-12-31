@@ -150,6 +150,7 @@ stamp-h[1-9]
 /tests/vslvm_test_checksum
 /tests/vslvm_test_chunk_data
 /tests/vslvm_test_data_area_descriptor
+/tests/vslvm_test_debug
 /tests/vslvm_test_error
 /tests/vslvm_test_handle
 /tests/vslvm_test_io_handle
@@ -163,7 +164,12 @@ stamp-h[1-9]
 /tests/vslvm_test_segment
 /tests/vslvm_test_stripe
 /tests/vslvm_test_support
+/tests/vslvm_test_tools_byte_size_string
+/tests/vslvm_test_tools_getopt
 /tests/vslvm_test_tools_info_handle
+/tests/vslvm_test_tools_mount_file_entry
+/tests/vslvm_test_tools_mount_file_system
+/tests/vslvm_test_tools_mount_handle
 /tests/vslvm_test_tools_output
 /tests/vslvm_test_tools_signal
 /tests/vslvm_test_volume_group

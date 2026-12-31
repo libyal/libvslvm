@@ -213,6 +213,13 @@ int mount_file_system_initialize(
 on_error:
 	if( *file_system != NULL )
 	{
+		if( ( *file_system )->logical_volumes_array != NULL )
+		{
+			libcdata_array_free(
+			 &( ( *file_system )->logical_volumes_array ),
+			 NULL,
+			 NULL );
+		}
 		memory_free(
 		 *file_system );
 

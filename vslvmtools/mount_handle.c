@@ -476,6 +476,17 @@ int mount_handle_set_offset(
 
 		return( -1 );
 	}
+	if( string == NULL )
+	{
+		libcerror_error_set(
+		 error,
+		 LIBCERROR_ERROR_DOMAIN_ARGUMENTS,
+		 LIBCERROR_ARGUMENT_ERROR_INVALID_VALUE,
+		 "%s: invalid string.",
+		 function );
+
+		return( -1 );
+	}
 	string_length = system_string_length(
 	                 string );
 
@@ -880,6 +891,12 @@ on_error:
 		 &( mount_handle->volume_group ),
 		 NULL );
 	}
+	if( handle != NULL )
+	{
+		libvslvm_handle_free(
+		 &handle,
+		 NULL );
+	}
 	if( physical_volume_file_io_handle != NULL )
 	{
 		libbfio_handle_free(
@@ -890,12 +907,6 @@ on_error:
 	{
 		libbfio_pool_free(
 		 &physical_volume_file_io_pool,
-		 NULL );
-	}
-	if( handle != NULL )
-	{
-		libvslvm_handle_free(
-		 &handle,
 		 NULL );
 	}
 	if( handle_file_io_handle != NULL )
@@ -1007,7 +1018,7 @@ int mount_handle_close(
 	}
 	if( libvslvm_handle_free(
 	     &( mount_handle->handle ),
-	     error ) != 0 )
+	     error ) != 1 )
 	{
 		libcerror_error_set(
 		 error,
